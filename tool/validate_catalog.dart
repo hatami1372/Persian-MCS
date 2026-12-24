@@ -11,6 +11,10 @@ import 'dart:io';
 import 'package:persian_music_cloud/core/utils/url_utils.dart';
 import 'package:persian_music_cloud/data/models/catalog_snapshot.dart';
 
+const _maxCatalogBytes = 10 * 1024 * 1024;
+const _maxCatalogTracks = 70000;
+const _maxCatalogDocuments = 100;
+
 void main(List<String> args) {
   final indexPath = args.isNotEmpty ? args.first : 'catalog/index.json';
   final indexFile = File(indexPath);
@@ -48,8 +52,8 @@ void main(List<String> args) {
       _fail('catalog document not found: $path');
     }
     final size = file.lengthSync();
-    if (size > 8 * 1024 * 1024) {
-      _fail('$path is larger than the 8 MiB app limit');
+    if (size > _maxCatalogBytes) {
+      _fail('$path is larger than the 10 MiB app limit');
     }
 
     final Object? decoded;
@@ -74,7 +78,20 @@ void main(List<String> args) {
     }
 
     final artistIds = snapshot.artists.map((artist) => artist.id).toSet();
+    final albumIds = snapshot.albums.map((album) => album.id).toSet();
     final genreIds = snapshot.genres.map((genre) => genre.id).toSet();
+    for (final album in snapshot.albums) {
+      for (final artistId in album.artistIds) {
+        if (!artistIds.contains(artistId)) {
+          _fail('$path: album ${album.id} references unknown artist $artistId');
+        }
+      }
+      for (final genreId in album.genreIds) {
+        if (!genreIds.contains(genreId)) {
+          _fail('$path: album ${album.id} references unknown genre $genreId');
+        }
+      }
+    }
     for (final track in snapshot.tracks) {
       for (final artistId in track.artistIds) {
         if (!artistIds.contains(artistId)) {
@@ -85,6 +102,10 @@ void main(List<String> args) {
         if (!genreIds.contains(genreId)) {
           _fail('$path: track ${track.id} references unknown genre $genreId');
         }
+      }
+      final albumId = track.albumId;
+      if (albumId != null && !albumIds.contains(albumId)) {
+        _fail('$path: track ${track.id} references unknown album $albumId');
       }
       if (track.sources.isEmpty) {
         _fail('$path: track ${track.id} has no sources');
@@ -111,11 +132,14 @@ void main(List<String> args) {
     );
   }
 
-  if (totalTracks > 20000) {
-    _fail('catalog has $totalTracks tracks; app limit is 20000');
+  if (totalTracks > _maxCatalogTracks) {
+    _fail('catalog has $totalTracks tracks; app limit is $_maxCatalogTracks');
   }
-  if (catalogPaths.length > 25) {
-    _fail('index lists ${catalogPaths.length} catalogs; app limit is 25');
+  if (catalogPaths.length > _maxCatalogDocuments) {
+    _fail(
+      'index lists ${catalogPaths.length} catalogs; app limit is '
+      '$_maxCatalogDocuments',
+    );
   }
 
   stdout.writeln('catalog valid: $totalTracks tracks, $totalArtists artists');
