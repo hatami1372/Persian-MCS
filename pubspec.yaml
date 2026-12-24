@@ -1,0 +1,8 @@
+name: persian_music_cloud
+publish_to: 'none'
+
+environment:
+  sdk: ^3.4.0
+
+dependencies:
+  meta: ^1.15.0

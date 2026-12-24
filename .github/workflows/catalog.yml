@@ -1,0 +1,56 @@
+name: Build music catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_posts:
+        description: "Max new post pages to fetch this run"
+        default: "500"
+        required: false
+  schedule:
+    - cron: "0 3 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: music-catalog
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Crawl biamusic (permission-gated, robots-aware)
+        env:
+          CATALOG_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/main/catalog
+          CRAWL_DELAY: "0.6"
+          MAX_POSTS: ${{ github.event.inputs.max_posts || '500' }}
+        run: python tools/build_catalog.py
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Validate catalog with app models
+        run: |
+          dart pub get
+          dart run tool/validate_catalog.dart
+
+      - name: Commit catalog
+        run: |
+          git config user.name "catalog-bot"
+          git config user.email "catalog-bot@users.noreply.github.com"
+          git add catalog
+          if git diff --cached --quiet; then
+            echo "No catalog changes"
+          else
+            git commit -m "chore: update catalog [skip ci]"
+            git push
+          fi

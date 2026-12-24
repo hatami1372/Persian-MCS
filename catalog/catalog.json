@@ -1,0 +1,268 @@
+{
+  "schema_version": 1,
+  "artists": [
+    {
+      "artist_id": "art_bia_056dc7d09998fcdd44cf",
+      "name": "عادل میرزایی"
+    },
+    {
+      "artist_id": "art_bia_a81eef0328f9d77243f8",
+      "name": "علی میر"
+    },
+    {
+      "artist_id": "art_bia_ae54589cd765db83a913",
+      "name": "ابراهیم اصغرپور"
+    },
+    {
+      "artist_id": "art_bia_b5b20e7c45debe518b76",
+      "name": "سالار عقیلی"
+    },
+    {
+      "artist_id": "art_bia_be20e3ef33eac8beff26",
+      "name": "پازل بند"
+    },
+    {
+      "artist_id": "art_bia_d99af2f4dfd64145108c",
+      "name": "سی نوا"
+    }
+  ],
+  "albums": [],
+  "genres": [
+    {
+      "genre_id": "gen_bia_01b0b1c15240e88db54f",
+      "name": "هوش مصنوعی"
+    }
+  ],
+  "tracks": [
+    {
+      "track_id": "trk_bia_5883580c5e195793f1c2",
+      "title": "دیل ای دیل",
+      "artist_ids": [
+        "art_bia_ae54589cd765db83a913"
+      ],
+      "genre_ids": [],
+      "language": "fa",
+      "duration_seconds": 0,
+      "cover": {
+        "url": "https://biamusic.ir/wp-content/uploads/2026/12/Ebrahim-Asgharpour-Dil-ay-Dil-2026-12-20-20-14.webp"
+      },
+      "sources": [
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Ebrahim%20Asgharpour/Ebrahim%20Asgharpour%20-%20Dil%20ay%20Dil.mp3",
+          "availability": "unknown",
+          "quality": "320kbps"
+        },
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Ebrahim%20Asgharpour/Ebrahim%20Asgharpour%20-%20Dil%20ay%20Dil%20(128).mp3",
+          "availability": "unknown",
+          "quality": "128kbps"
+        }
+      ],
+      "archive": {
+        "metadata_registered": true,
+        "audio_archive_status": "external",
+        "bale": {
+          "channel_id": null,
+          "message_id": null,
+          "file_id": null,
+          "quality": null
+        }
+      },
+      "created_at": "2026-12-20T20:14:20+00:00",
+      "updated_at": "2026-12-20T20:14:20+00:00"
+    },
+    {
+      "track_id": "trk_bia_e5fc89c167544ad9a9a7",
+      "title": "خوشا دردی",
+      "artist_ids": [
+        "art_bia_d99af2f4dfd64145108c"
+      ],
+      "genre_ids": [
+        "gen_bia_01b0b1c15240e88db54f"
+      ],
+      "language": "fa",
+      "duration_seconds": 0,
+      "cover": {
+        "url": "https://biamusic.ir/wp-content/uploads/2026/12/Cinava-Khosha-Dardi-2026-12-20-16-39.webp"
+      },
+      "sources": [
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Cinava/Cinava%20-%20Khosha%20Dardi.mp3",
+          "availability": "unknown",
+          "quality": "320kbps"
+        },
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Cinava/Cinava%20-%20Khosha%20Dardi%20(128).mp3",
+          "availability": "unknown",
+          "quality": "128kbps"
+        }
+      ],
+      "archive": {
+        "metadata_registered": true,
+        "audio_archive_status": "external",
+        "bale": {
+          "channel_id": null,
+          "message_id": null,
+          "file_id": null,
+          "quality": null
+        }
+      },
+      "created_at": "2026-12-20T16:39:32+00:00",
+      "updated_at": "2026-12-20T16:39:32+00:00"
+    },
+    {
+      "track_id": "trk_bia_4008598c9797c664763e",
+      "title": "پاییز",
+      "artist_ids": [
+        "art_bia_a81eef0328f9d77243f8"
+      ],
+      "genre_ids": [],
+      "language": "fa",
+      "duration_seconds": 0,
+      "cover": {
+        "url": "https://biamusic.ir/wp-content/uploads/2026/12/Ali-Mir-Paeiz-2026-12-20-16-31.webp"
+      },
+      "sources": [
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Ali%20Mir/Ali%20Mir%20-%20Paeiz.mp3",
+          "availability": "unknown",
+          "quality": "320kbps"
+        },
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Ali%20Mir/Ali%20Mir%20-%20Paeiz%20(128).mp3",
+          "availability": "unknown",
+          "quality": "128kbps"
+        }
+      ],
+      "archive": {
+        "metadata_registered": true,
+        "audio_archive_status": "external",
+        "bale": {
+          "channel_id": null,
+          "message_id": null,
+          "file_id": null,
+          "quality": null
+        }
+      },
+      "created_at": "2026-12-20T16:31:53+00:00",
+      "updated_at": "2026-12-20T16:31:53+00:00"
+    },
+    {
+      "track_id": "trk_bia_baed8896eccbcc81fd36",
+      "title": "آخر پاییز",
+      "artist_ids": [
+        "art_bia_be20e3ef33eac8beff26"
+      ],
+      "genre_ids": [],
+      "language": "fa",
+      "duration_seconds": 0,
+      "cover": {
+        "url": "https://biamusic.ir/wp-content/uploads/2026/12/Puzzle-Band-Akhare-Paeez-1.webp"
+      },
+      "sources": [
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Puzzle%20Band/Puzzle%20Band%20-%20Akhare%20Paeez.mp3",
+          "availability": "unknown",
+          "quality": "320kbps"
+        },
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Puzzle%20Band/Puzzle%20Band%20-%20Akhare%20Paeez%20(128).mp3",
+          "availability": "unknown",
+          "quality": "128kbps"
+        }
+      ],
+      "archive": {
+        "metadata_registered": true,
+        "audio_archive_status": "external",
+        "bale": {
+          "channel_id": null,
+          "message_id": null,
+          "file_id": null,
+          "quality": null
+        }
+      },
+      "created_at": "2026-12-20T15:19:49+00:00",
+      "updated_at": "2026-12-20T15:19:49+00:00"
+    },
+    {
+      "track_id": "trk_bia_e379b5f056eaa454f1ea",
+      "title": "تراپی (ریمیکس)",
+      "artist_ids": [
+        "art_bia_056dc7d09998fcdd44cf"
+      ],
+      "genre_ids": [],
+      "language": "fa",
+      "duration_seconds": 0,
+      "cover": {
+        "url": "https://biamusic.ir/wp-content/uploads/2026/12/Adel-Mirzaei-Therapy-Remix.webp"
+      },
+      "sources": [
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Adel%20Mirzaei/Adel%20Mirzaei%20-%20Therapy%20(Remix).mp3",
+          "availability": "unknown",
+          "quality": "320kbps"
+        },
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Adel%20Mirzaei/Adel%20Mirzaei%20-%20Therapy%20(Remix)%20(128).mp3",
+          "availability": "unknown",
+          "quality": "128kbps"
+        }
+      ],
+      "archive": {
+        "metadata_registered": true,
+        "audio_archive_status": "external",
+        "bale": {
+          "channel_id": null,
+          "message_id": null,
+          "file_id": null,
+          "quality": null
+        }
+      },
+      "created_at": "2026-12-20T14:13:30+00:00",
+      "updated_at": "2026-12-20T14:13:30+00:00"
+    },
+    {
+      "track_id": "trk_bia_885123f76bc6296bd2ef",
+      "title": "تو بی اندازه زیبایی",
+      "artist_ids": [
+        "art_bia_b5b20e7c45debe518b76"
+      ],
+      "genre_ids": [],
+      "language": "fa",
+      "duration_seconds": 0,
+      "cover": {
+        "url": "https://biamusic.ir/wp-content/uploads/2026/12/Salar-Aghili-To-Bi-Andaze-Zibaei.webp"
+      },
+      "sources": [
+        {
+          "source_id": "biamusic",
+          "url": "https://dl.biamusic.ir/Tak/Salar%20Aghili/Salar%20Aghili%20-%20To%20Bi%20Andaze%20Zibaei%20(128).mp3",
+          "availability": "unknown",
+          "quality": "128kbps"
+        }
+      ],
+      "archive": {
+        "metadata_registered": true,
+        "audio_archive_status": "external",
+        "bale": {
+          "channel_id": null,
+          "message_id": null,
+          "file_id": null,
+          "quality": null
+        }
+      },
+      "created_at": "2026-12-20T14:10:42+00:00",
+      "updated_at": "2026-12-20T14:10:42+00:00"
+    }
+  ]
+}

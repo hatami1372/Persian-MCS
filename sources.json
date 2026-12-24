@@ -1,0 +1,10 @@
+[
+  {
+    "id": "biamusic",
+    "type": "wordpress-jsonld",
+    "site": "https://biamusic.ir/",
+    "license": "licensed",
+    "permission_record": "PERMISSION.md",
+    "note": "Adapter: tools/build_catalog.py. Crawl only runs when PERMISSION.md records a real grant."
+  }
+]
