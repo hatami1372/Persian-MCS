@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html as html_lib
 import json
 import os
 import re
@@ -56,11 +57,16 @@ MAX_LIST_PAGES = 400
 MAX_TRACKS = 70000
 MAX_CATALOG_DOCUMENTS = 100
 MAX_CATALOG_BYTES = 10 * 1024 * 1024
+STATE_VERSION = 2
 KNOWN_KBPS = {64, 96, 112, 128, 192, 256, 320}
 SOURCE_ID = "biamusic"
 
 LD_JSON_RE = re.compile(
     r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>",
+    re.DOTALL | re.IGNORECASE,
+)
+LYRICS_BLOCK_RE = re.compile(
+    r'<div[^>]*class="[^"]*\bv6-lyr-body\b[^"]*"[^>]*>(.*?)</div>',
     re.DOTALL | re.IGNORECASE,
 )
 ARTIST_SLUG_RE = re.compile(r"/artist/([^/]+)/?")
@@ -163,6 +169,23 @@ def _node_types(node: dict) -> set[str]:
     if raw:
         return {str(raw)}
     return set()
+
+
+def lyrics_from_html(page_html: str) -> str | None:
+    """Extract the public lyrics block when the post page includes one."""
+    match = LYRICS_BLOCK_RE.search(page_html)
+    if match is None:
+        return None
+    body = match.group(1)
+    body = re.sub(r"<br\s*/?>|</p\s*>", "\n", body, flags=re.IGNORECASE)
+    body = re.sub(r"<[^>]+>", "", body)
+    body = html_lib.unescape(body)
+    lines = [
+        re.sub(r"\s+", " ", line).strip()
+        for line in body.splitlines()
+    ]
+    text = "\n".join(line for line in lines if line)
+    return text or None
 
 
 def music_documents(html: str) -> tuple[list[dict], list[dict], list[dict]]:
@@ -353,7 +376,12 @@ def _album_items(node: dict) -> list:
     return []
 
 
-def parse_track(node: dict, slug: str, genres: list[dict]) -> tuple[dict | None, list[dict]]:
+def parse_track(
+    node: dict,
+    slug: str,
+    genres: list[dict],
+    lyrics: str | None = None,
+) -> tuple[dict | None, list[dict]]:
     title = str(node.get("name") or "").strip()
     artists = artists_of(node)
     if not title or not artists:
@@ -376,6 +404,8 @@ def parse_track(node: dict, slug: str, genres: list[dict]) -> tuple[dict | None,
         "created_at": published,
         "updated_at": published,
     }
+    if lyrics:
+        track["lyrics"] = lyrics
     return track, artists
 
 
@@ -484,8 +514,11 @@ def parse_page(
         for artist in album_artists:
             artists.setdefault(artist["id"], artist)
 
+    page_lyrics = lyrics_from_html(html)
     for node in single_nodes:
-        track, track_artists = parse_track(node, slug, genres)
+        track, track_artists = parse_track(
+            node, slug, genres, lyrics=page_lyrics
+        )
         if track is None or track["track_id"] in seen_tracks:
             continue
         seen_tracks.add(track["track_id"])
@@ -539,11 +572,17 @@ def load_state() -> dict:
     if STATE_PATH.exists():
         try:
             state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-            if isinstance(state, dict) and isinstance(state.get("processed"), dict):
+            if (
+                isinstance(state, dict)
+                and state.get("version") == STATE_VERSION
+                and isinstance(state.get("processed"), dict)
+            ):
                 return state
         except Exception:  # noqa: BLE001
             pass
-    return {"version": 1, "processed": {}}
+    # A state version bump reprocesses stored posts once so new metadata
+    # (for example lyrics) is backfilled into existing tracks.
+    return {"version": STATE_VERSION, "processed": {}}
 
 
 def save_state(state: dict) -> None:
