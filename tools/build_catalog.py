@@ -355,14 +355,6 @@ def _sources_of(node: dict) -> list[dict]:
     return sources
 
 
-def _archive_metadata() -> dict:
-    return {
-        "metadata_registered": True,
-        "audio_archive_status": "external",
-        "bale": {"channel_id": None, "message_id": None, "file_id": None, "quality": None},
-    }
-
-
 def _album_items(node: dict) -> list:
     raw = node.get("track")
     if isinstance(raw, dict):
@@ -400,7 +392,6 @@ def parse_track(
         "duration_seconds": duration_seconds(node),
         "cover": {"url": cover} if cover else {},
         "sources": sources,
-        "archive": _archive_metadata(),
         "created_at": published,
         "updated_at": published,
     }
@@ -474,7 +465,6 @@ def parse_album(
             "duration_seconds": duration_seconds(item),
             "cover": {"url": track_cover} if track_cover else {},
             "sources": sources,
-            "archive": _archive_metadata(),
             "created_at": created_at,
             "updated_at": published,
         }
@@ -662,7 +652,14 @@ def merge(
 
 
 def _prune_catalog(catalog: dict) -> dict:
-    tracks = catalog["tracks"]
+    # Bale archive metadata is local-only now; strip the old catalog tag to
+    # keep every document smaller.
+    tracks = {
+        track_id: {
+            key: value for key, value in track.items() if key != "archive"
+        }
+        for track_id, track in catalog["tracks"].items()
+    }
     used_album_ids = {
         track.get("album_id")
         for track in tracks.values()
@@ -959,8 +956,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--max-posts",
         type=int,
-        default=int(os.environ.get("MAX_POSTS", "500")),
-        help="maximum new post pages to fetch this run (default 500)",
+        default=int(os.environ.get("MAX_POSTS", "1000")),
+        help="maximum new post pages to fetch this run (default 1000)",
     )
     parser.add_argument(
         "--base-url",

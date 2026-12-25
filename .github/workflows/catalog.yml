@@ -5,7 +5,7 @@ on:
     inputs:
       max_posts:
         description: "Max new post pages to fetch this run"
-        default: "500"
+        default: "1000"
         required: false
   schedule:
     - cron: "0 3 * * *"
@@ -31,16 +31,17 @@ jobs:
         env:
           CATALOG_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/main/catalog
           CRAWL_DELAY: "0.6"
-          MAX_POSTS: ${{ github.event.inputs.max_posts || '500' }}
+          MAX_POSTS: ${{ github.event.inputs.max_posts || '1000' }}
         run: python tools/build_catalog.py
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@v2
         with:
-          sdk: stable
+          channel: stable
+          cache: true
 
       - name: Validate catalog with app models
         run: |
-          dart pub get
+          flutter pub get --no-pub || flutter pub get
           dart run tool/validate_catalog.dart
 
       - name: Commit catalog
