@@ -5,7 +5,7 @@ on:
     inputs:
       max_posts:
         description: "Max new post pages to fetch this run"
-        default: "1000"
+        default: "2000"
         required: false
   schedule:
     - cron: "0 3 * * *"
@@ -31,7 +31,7 @@ jobs:
         env:
           CATALOG_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/main/catalog
           CRAWL_DELAY: "0.6"
-          MAX_POSTS: ${{ github.event.inputs.max_posts || '1000' }}
+          MAX_POSTS: ${{ github.event.inputs.max_posts || '2000' }}
         run: python tools/build_catalog.py
 
       - uses: subosito/flutter-action@v2

@@ -956,8 +956,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--max-posts",
         type=int,
-        default=int(os.environ.get("MAX_POSTS", "1000")),
-        help="maximum new post pages to fetch this run (default 1000)",
+        default=int(os.environ.get("MAX_POSTS", "2000")),
+        help="maximum new post pages to fetch this run (default 2000)",
     )
     parser.add_argument(
         "--base-url",
