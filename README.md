@@ -16,7 +16,7 @@ https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/index.json
 | --- | --- |
 | `catalog/catalog.json` (و در صورت نیاز `catalog-2.json`، `catalog-3.json`، ...) | دیتابیس کاتالوگ: آهنگ‌ها، هنرمندان، آلبوم‌ها و سبک‌ها |
 | `catalog/state.json` | حافظهٔ کرالر برای جلوگیری از پردازش دوبارهٔ پست‌های قبلی |
-| `catalog/index.json` | فهرست اسناد کاتالوگ برای برنامه |
+| `catalog/index.json` | فهرست اسناد کاتالوگ برای برنامه، همراه با `revision` (هش محتوای کاتالوگ) و `updated_at` برای تشخیص تغییرات |
 | `tools/build_catalog.py` | جمع‌آوری کاتالوگ  (تک‌آهنگ، آلبوم و تقسیم خودکار) |
 | `tool/validate_catalog.dart` | اعتبارسنجی خروجی با مدل‌های واقعی برنامه |
 | `.github/workflows/catalog.yml` | اجرای روزانه/دستی، اعتبارسنجی و commit خودکار |

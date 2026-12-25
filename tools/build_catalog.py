@@ -919,9 +919,11 @@ def save_catalog(catalog: dict, base_url: str) -> None:
     names: list[str] = []
     urls: list[str] = []
     written: list[tuple[str, int, int]] = []
+    digest = hashlib.sha256()
     for index, state in enumerate(states, start=1):
         doc = _finalize_doc_state(state)
         data = _render_document(doc)
+        digest.update(data)
         if len(data) > MAX_CATALOG_BYTES:
             sys.exit(
                 f"catalog document {index} is {len(data)} bytes; over the "
@@ -938,7 +940,23 @@ def save_catalog(catalog: dict, base_url: str) -> None:
         if old.name not in keep:
             old.unlink()
 
-    index = {"version": 1, "catalogs": urls}
+    # A content revision lets the app detect real catalog changes even though
+    # document URLs stay the same; updated_at is preserved while unchanged.
+    revision = digest.hexdigest()
+    updated_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    try:
+        previous = json.loads((OUT / "index.json").read_text(encoding="utf-8"))
+        if isinstance(previous, dict) and previous.get("revision") == revision:
+            if isinstance(previous.get("updated_at"), str):
+                updated_at = previous["updated_at"]
+    except Exception:  # noqa: BLE001
+        pass
+    index = {
+        "version": 1,
+        "revision": revision,
+        "updated_at": updated_at,
+        "catalogs": urls,
+    }
     (OUT / "index.json").write_text(
         json.dumps(index, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
