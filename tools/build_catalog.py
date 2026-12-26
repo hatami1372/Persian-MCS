@@ -40,7 +40,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib import robotparser
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -951,6 +951,14 @@ def select_candidates(
     ):
         if not add(entry):
             break
+    # Album pages group many existing standalone tracks into albums and are
+    # high-value; process unprocessed album posts before the general backlog.
+    if len(chosen) < limit:
+        for entry in reversed(index["slugs"]):
+            if "/album/" not in str(entry.get("link") or "").lower():
+                continue
+            if not add(entry):
+                return chosen
     if len(chosen) < limit:
         for entry in reversed(index["slugs"]):
             if not add(entry):
@@ -1046,25 +1054,177 @@ def load_existing() -> dict:
     return data
 
 
+def _normalize_track_url(url: object) -> str:
+    return unquote(str(url or "").strip()).lower()
+
+
+def _track_url_keys(track: dict) -> set[str]:
+    keys: set[str] = set()
+    for source in track.get("sources") or []:
+        if not isinstance(source, dict):
+            continue
+        url = source.get("url")
+        if isinstance(url, str) and url.strip():
+            keys.add(_normalize_track_url(url))
+    return keys
+
+
+def build_track_url_index(catalog: dict) -> dict[str, set[str]]:
+    index: dict[str, set[str]] = {}
+    for track_id, track in catalog["tracks"].items():
+        for key in _track_url_keys(track):
+            index.setdefault(key, set()).add(track_id)
+    return index
+
+
+def _merge_track_sources(
+    old_sources: object, new_sources: object
+) -> list[dict]:
+    by_url: dict[str, dict] = {}
+    order: list[str] = []
+
+    def add_source(source: object, old: bool) -> None:
+        if not isinstance(source, dict):
+            return
+        url = source.get("url")
+        if not isinstance(url, str) or not url.strip():
+            return
+        key = _normalize_track_url(url)
+        if key not in by_url:
+            by_url[key] = dict(source)
+            order.append(key)
+            return
+        if not old:
+            existing = by_url[key]
+            for field in ("quality", "availability"):
+                value = source.get(field)
+                if value is None or value == "":
+                    continue
+                if field == "availability" and value == "unknown":
+                    continue
+                existing[field] = value
+
+    for source in old_sources if isinstance(old_sources, list) else []:
+        add_source(source, True)
+    for source in new_sources if isinstance(new_sources, list) else []:
+        add_source(source, False)
+    return [by_url[key] for key in order]
+
+
+def _merge_track_record(old: dict, new: dict) -> dict:
+    merged = dict(old)
+    for key in ("title", "normalized_title", "language"):
+        value = new.get(key)
+        if value not in (None, ""):
+            merged[key] = value
+    new_album = new.get("album_id")
+    if new_album is not None:
+        merged["album_id"] = new_album
+        if new.get("album_title") is not None:
+            merged["album_title"] = new["album_title"]
+    elif old.get("album_id") is not None:
+        merged["album_id"] = old["album_id"]
+        if old.get("album_title") is not None:
+            merged["album_title"] = old["album_title"]
+    if new.get("artist_ids"):
+        merged["artist_ids"] = new["artist_ids"]
+    genre_ids: list = []
+    for gid in [
+        *(old.get("genre_ids") or []),
+        *(new.get("genre_ids") or []),
+    ]:
+        if gid not in genre_ids:
+            genre_ids.append(gid)
+    merged["genre_ids"] = genre_ids
+    if new.get("cover"):
+        merged["cover"] = new["cover"]
+    duration = int(new.get("duration_seconds") or 0) or int(
+        old.get("duration_seconds") or 0
+    )
+    merged["duration_seconds"] = duration
+    sources = _merge_track_sources(old.get("sources"), new.get("sources"))
+    if sources:
+        merged["sources"] = sources
+    if new.get("lyrics"):
+        merged["lyrics"] = new["lyrics"]
+    elif old.get("lyrics"):
+        merged["lyrics"] = old["lyrics"]
+    merged["created_at"] = old.get("created_at") or new.get("created_at")
+    old_updated = str(old.get("updated_at") or "")
+    new_updated = str(new.get("updated_at") or "")
+    if new_updated >= old_updated and new_updated:
+        merged["updated_at"] = new_updated
+    return merged
+
+
 def merge(
     catalog: dict,
     tracks: list[dict],
     artists: list[dict],
     genres: list[dict],
     albums: list[dict] | None = None,
+    url_index: dict[str, set[str]] | None = None,
 ) -> None:
+    index = url_index if url_index is not None else build_track_url_index(catalog)
+
+    def remove_track(track_id: str) -> None:
+        existing = catalog["tracks"].pop(track_id, None)
+        if existing is None:
+            return
+        for key in _track_url_keys(existing):
+            ids = index.get(key)
+            if ids is None:
+                continue
+            ids.discard(track_id)
+            if not ids:
+                index.pop(key, None)
+
+    resolved: list[dict] = []
+    for incoming in tracks:
+        matched: set[str] = set()
+        for key in _track_url_keys(incoming):
+            matched.update(index.get(key, ()))
+        if incoming["track_id"] in catalog["tracks"]:
+            matched.add(incoming["track_id"])
+        track = incoming
+        if matched:
+            canonical = (
+                incoming["track_id"]
+                if incoming["track_id"] in matched
+                else sorted(matched)[0]
+            )
+            old = catalog["tracks"][canonical]
+            track = _merge_track_record(old, incoming)
+            track["track_id"] = canonical
+            for other in list(matched):
+                remove_track(other)
+        resolved.append(track)
+
     for album in albums or []:
         album_id = album["album_id"]
         catalog["albums"][album_id] = album
-        keep = {track["track_id"] for track in tracks if track.get("album_id") == album_id}
+        keep = {
+            track["track_id"]
+            for track in resolved
+            if track.get("album_id") == album_id
+        }
         for track_id in [
             track_id
             for track_id, existing in catalog["tracks"].items()
             if existing.get("album_id") == album_id and track_id not in keep
         ]:
-            del catalog["tracks"][track_id]
-    for track in tracks:
-        catalog["tracks"][track["track_id"]] = track
+            remove_track(track_id)
+    for track in resolved:
+        track_id = track["track_id"]
+        old = catalog["tracks"].get(track_id)
+        if old is not None:
+            for key in _track_url_keys(old):
+                ids = index.get(key)
+                if ids is not None:
+                    ids.discard(track_id)
+        catalog["tracks"][track_id] = track
+        for key in _track_url_keys(track):
+            index.setdefault(key, set()).add(track_id)
     for artist in artists:
         catalog["artists"].setdefault(
             artist["id"], {"artist_id": artist["id"], "name": artist["name"]}
@@ -1430,6 +1590,7 @@ def main() -> None:
 
     state = load_state()
     catalog = load_existing()
+    url_index = build_track_url_index(catalog)
     index = load_slug_index()
     log(
         f"existing catalog: {len(catalog['tracks'])} tracks, "
@@ -1499,7 +1660,14 @@ def main() -> None:
                     playlist_count = int(result.get("playlists") or 0)
                     genres = genres_for_entry(entry, index["genres"])
                     if tracks:
-                        merge(catalog, tracks, artists, genres, albums)
+                        merge(
+                            catalog,
+                            tracks,
+                            artists,
+                            genres,
+                            albums,
+                            url_index=url_index,
+                        )
                         added += len(tracks)
                         if albums:
                             for album in albums:
