@@ -30,7 +30,8 @@ jobs:
       - name: Crawl biamusic (permission-gated, robots-aware)
         env:
           CATALOG_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/main/catalog
-          CRAWL_DELAY: "0.6"
+          CRAWL_DELAY: "0.5"
+          CRAWL_WORKERS: "4"
           MAX_POSTS: ${{ github.event.inputs.max_posts || '2000' }}
         run: python tools/build_catalog.py
 

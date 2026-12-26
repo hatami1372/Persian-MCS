@@ -5,8 +5,9 @@ Safety rails:
 - PERMISSION.md must record a real permission grant or the script exits.
 - robots.txt is fetched and respected for every URL.
 - Sequential requests only, with a configurable delay and a custom User-Agent.
-- Incremental: catalog/state.json remembers processed post slugs, so runs only
-  fetch pages that are new or previously failed.
+- Incremental: catalog/state.json remembers processed post slugs, and
+  catalog/slugs.json keeps the complete ordered slug list with a cursor-like
+  processed check, so runs only fetch new posts and the next unprocessed batch.
 - Only public HTTPS JSON-LD data and public audio URLs are collected.
 
 Catalog structure:
@@ -32,32 +33,51 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib import robotparser
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "catalog"
 STATE_PATH = OUT / "state.json"
+SLUGS_PATH = OUT / "slugs.json"
 SITE = "https://biamusic.ir"
 API_POSTS = SITE + "/wp-json/wp/v2/posts"
 USER_AGENT = os.environ.get(
     "CRAWLER_USER_AGENT",
     "PersianMusicCloudCatalog/1.0 (respectful crawler; contact recorded in repo)",
 )
-REQUEST_DELAY = float(os.environ.get("CRAWL_DELAY", "0.6"))
+REQUEST_DELAY = float(os.environ.get("CRAWL_DELAY", "0.5"))
 REQUEST_TIMEOUT = 25.0
 MAX_RETRIES = 2
 MAX_HTML_BYTES = 2 * 1024 * 1024
 MAX_JSON_BYTES = 16 * 1024 * 1024
-MAX_LIST_PAGES = 400
+MAX_LIST_PAGES = 2000
+MAX_INCREMENTAL_LIST_PAGES = 100
 MAX_TRACKS = 70000
 MAX_CATALOG_DOCUMENTS = 100
 MAX_CATALOG_BYTES = 10 * 1024 * 1024
 STATE_VERSION = 2
+SLUGS_VERSION = 1
+POST_LIST_FIELDS = "id,slug,link,date,genre"
+MAX_WORKERS = 8
+
+
+def _env_workers() -> int:
+    try:
+        value = int(os.environ.get("CRAWL_WORKERS", "4"))
+    except ValueError:
+        value = 4
+    return max(1, min(MAX_WORKERS, value))
+
+
+CRAWL_WORKERS = _env_workers()
 KNOWN_KBPS = {64, 96, 112, 128, 192, 256, 320}
 SOURCE_ID = "biamusic"
 
@@ -112,21 +132,44 @@ def robots_allows(parser: robotparser.RobotFileParser | None, url: str) -> bool:
     return parser is None or parser.can_fetch(USER_AGENT, url)
 
 
-def fetch(url: str, accept: str = "application/json") -> bytes:
+_throttle_lock = threading.Lock()
+_next_request_at = 0.0
+
+
+def _throttle() -> None:
+    """Space request starts globally by REQUEST_DELAY (safe with workers)."""
+    global _next_request_at
+    with _throttle_lock:
+        now = time.monotonic()
+        wait = _next_request_at - now if _next_request_at > now else 0.0
+        _next_request_at = max(now, _next_request_at) + REQUEST_DELAY
+    if wait > 0:
+        time.sleep(wait)
+
+
+def fetch_response(
+    url: str, accept: str = "application/json"
+) -> tuple[bytes, dict[str, str]]:
     limit = MAX_HTML_BYTES if accept == "text/html" else MAX_JSON_BYTES
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
     last_error: Exception | None = None
     for attempt in range(MAX_RETRIES + 1):
+        _throttle()
         try:
             with urlopen(request, timeout=REQUEST_TIMEOUT) as response:
                 data = response.read(limit + 1)
+                headers = {k.lower(): v for k, v in response.headers.items()}
             if len(data) > limit:
                 raise ValueError(f"response larger than {limit} bytes")
-            return data
+            return data, headers
         except Exception as error:  # noqa: BLE001
             last_error = error
             time.sleep(1.5 * (attempt + 1))
     raise RuntimeError(f"fetch failed after {MAX_RETRIES + 1} attempts: {last_error}")
+
+
+def fetch(url: str, accept: str = "application/json") -> bytes:
+    return fetch_response(url, accept)[0]
 
 
 def stable_id(prefix: str, slug: str) -> str:
@@ -519,43 +562,424 @@ def parse_page(
     return tracks, list(artists.values()), albums, len(playlist_nodes)
 
 
-def genres_for_post(post: dict) -> list[dict]:
+def _utc_now_iso() -> str:
+    return (
+        datetime.now(timezone.utc)
+        .replace(microsecond=0)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
+
+
+def _genre_ids(raw: object) -> list[int]:
+    if not isinstance(raw, list):
+        return []
+    result: list[int] = []
+    for value in raw:
+        if isinstance(value, bool):
+            continue
+        try:
+            gid = int(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            continue
+        if gid > 0 and gid not in result:
+            result.append(gid)
+    return result
+
+
+def _slug_entry_from_post(post: dict) -> dict | None:
+    slug = str(post.get("slug") or "").strip()
+    if not slug:
+        return None
+    link = str(post.get("link") or "").strip()
+    if not link:
+        post_id = post.get("id")
+        if post_id is not None:
+            link = f"{SITE}/?p={post_id}"
+        else:
+            return None
+    return {
+        "slug": slug,
+        "link": link,
+        "date": str(post.get("date") or post.get("date_gmt") or "").strip(),
+        "genre": _genre_ids(post.get("genre")),
+    }
+
+
+def genres_for_entry(entry: dict, genre_map: dict) -> list[dict]:
     genres: list[dict] = []
     seen: set[str] = set()
-    for group in ((post.get("_embedded") or {}).get("wp:term") or []):
-        for term in group:
-            if not isinstance(term, dict) or term.get("taxonomy") != "genre":
-                continue
-            slug = str(term.get("slug") or "").strip()
-            name = str(term.get("name") or "").strip()
-            if not slug or not name or slug in seen:
-                continue
-            seen.add(slug)
-            genres.append({"id": stable_id("gen_", slug), "slug": slug, "name": name})
+    for gid in entry.get("genre") or []:
+        term = genre_map.get(str(gid))
+        if not isinstance(term, dict):
+            continue
+        slug = str(term.get("slug") or "").strip()
+        name = str(term.get("name") or "").strip()
+        if not slug or not name or slug in seen:
+            continue
+        seen.add(slug)
+        genres.append(
+            {"id": stable_id("gen_", slug), "slug": slug, "name": name}
+        )
     return genres
 
 
-def list_posts(
-    parser: robotparser.RobotFileParser | None, max_pages: int
-) -> list[dict]:
-    posts: list[dict] = []
-    for page in range(1, min(max_pages, MAX_LIST_PAGES) + 1):
-        url = f"{API_POSTS}?per_page=100&page={page}&orderby=date&order=desc&_embed=wp:term"
+def _list_url(
+    page: int,
+    *,
+    orderby: str = "date",
+    order: str = "desc",
+    extra: dict[str, str] | None = None,
+) -> str:
+    params = {
+        "per_page": "100",
+        "page": str(page),
+        "orderby": orderby,
+        "order": order,
+        "_fields": POST_LIST_FIELDS,
+    }
+    if extra:
+        params.update(extra)
+    return f"{API_POSTS}?{urlencode(params)}"
+
+
+def _fetch_list_page(
+    parser: robotparser.RobotFileParser | None, url: str
+) -> tuple[list[dict], dict[str, str]]:
+    if not robots_allows(parser, url):
+        raise RuntimeError("robots.txt disallows a catalog listing URL")
+    raw, headers = fetch_response(url)
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except ValueError as error:
+        raise RuntimeError(f"listing response is invalid JSON: {error}") from error
+    if not isinstance(data, list):
+        raise RuntimeError("listing response is not a JSON array")
+    return [item for item in data if isinstance(item, dict)], headers
+
+
+def fetch_genre_terms(
+    parser: robotparser.RobotFileParser | None,
+) -> dict[str, dict] | None:
+    terms: dict[str, dict] = {}
+    for page in range(1, 21):
+        url = (
+            f"{SITE}/wp-json/wp/v2/genre?per_page=100&page={page}"
+            "&_fields=id,slug,name"
+        )
         if not robots_allows(parser, url):
-            log(f"robots.txt disallows listing page {page}; stopping listing")
-            break
+            log("warning: robots.txt disallows genre terms URL")
+            return None
         try:
-            data = json.loads(fetch(url).decode("utf-8"))
-        except (RuntimeError, ValueError) as error:
-            log(f"listing page {page} failed: {error}; using what we have")
-            break
+            raw, _ = fetch_response(url)
+            data = json.loads(raw.decode("utf-8"))
+        except Exception as error:  # noqa: BLE001
+            log(f"warning: genre terms page {page} failed ({error})")
+            return None
         if not isinstance(data, list) or not data:
             break
-        posts.extend(item for item in data if isinstance(item, dict))
+        for term in data:
+            if not isinstance(term, dict):
+                continue
+            tid = term.get("id")
+            slug = str(term.get("slug") or "").strip()
+            name = str(term.get("name") or "").strip()
+            if tid is None or not slug or not name:
+                continue
+            terms[str(tid)] = {"slug": slug, "name": name}
         if len(data) < 100:
             break
-        time.sleep(REQUEST_DELAY)
-    return posts
+    return terms
+
+
+def ensure_genre_terms(
+    parser: robotparser.RobotFileParser | None, index: dict, entries: list[dict]
+) -> None:
+    existing = index.get("genres")
+    if not isinstance(existing, dict):
+        existing = {}
+        index["genres"] = existing
+    needed: set[str] = set()
+    for entry in entries:
+        for gid in entry.get("genre") or []:
+            needed.add(str(gid))
+    if not needed or needed.issubset(existing.keys()):
+        return
+    fetched = fetch_genre_terms(parser)
+    if fetched is None:
+        raise RuntimeError(
+            "could not fetch genre terms needed for new posts; will retry next run"
+        )
+    existing.update(fetched)
+    missing = needed - set(existing.keys())
+    if missing:
+        log(f"warning: {len(missing)} genre id(s) were not found in site terms")
+
+
+def _empty_slug_index() -> dict:
+    return {
+        "version": SLUGS_VERSION,
+        "complete": False,
+        "updated_at": "",
+        "last_check": "",
+        "genres": {},
+        "slugs": [],
+    }
+
+
+def load_slug_index() -> dict:
+    if not SLUGS_PATH.exists():
+        return _empty_slug_index()
+    try:
+        raw = json.loads(SLUGS_PATH.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or raw.get("version") != SLUGS_VERSION:
+            raise ValueError("unsupported version")
+        slugs_raw = raw.get("slugs")
+        if not isinstance(slugs_raw, list):
+            raise ValueError("missing slugs list")
+        entries: list[dict] = []
+        seen: set[str] = set()
+        for item in slugs_raw:
+            if not isinstance(item, dict):
+                continue
+            slug = str(item.get("slug") or "").strip()
+            link = str(item.get("link") or "").strip()
+            if not slug or not link or slug in seen:
+                continue
+            seen.add(slug)
+            entries.append(
+                {
+                    "slug": slug,
+                    "link": link,
+                    "date": str(item.get("date") or "").strip(),
+                    "genre": _genre_ids(item.get("genre")),
+                }
+            )
+        genres = raw.get("genres")
+        return {
+            "version": SLUGS_VERSION,
+            "complete": bool(raw.get("complete")),
+            "updated_at": str(raw.get("updated_at") or ""),
+            "last_check": str(raw.get("last_check") or ""),
+            "genres": genres if isinstance(genres, dict) else {},
+            "slugs": entries,
+        }
+    except Exception as error:  # noqa: BLE001
+        log(
+            f"warning: could not read {SLUGS_PATH.name} ({error}); rebuilding full slug index"
+        )
+        return _empty_slug_index()
+
+
+def save_slug_index(index: dict) -> None:
+    entries = index.get("slugs") or []
+    genres = index.get("genres") if isinstance(index.get("genres"), dict) else {}
+    lines = [
+        "{",
+        f'  "version": {SLUGS_VERSION},',
+        f'  "complete": {"true" if index.get("complete") else "false"},',
+        f'  "updated_at": {json.dumps(index.get("updated_at") or "")},',
+        f'  "last_check": {json.dumps(index.get("last_check") or "")},',
+        '  "genres": '
+        + json.dumps(genres, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        + ",",
+        '  "slugs": [',
+    ]
+    last = len(entries) - 1
+    for i, entry in enumerate(entries):
+        compact = json.dumps(
+            {
+                "slug": entry.get("slug", ""),
+                "link": entry.get("link", ""),
+                "date": entry.get("date", ""),
+                "genre": entry.get("genre", []),
+            },
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        lines.append("    " + compact + ("," if i < last else ""))
+    lines.extend(["  ]", "}"])
+    SLUGS_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def build_full_slug_index(
+    parser: robotparser.RobotFileParser | None, max_pages: int
+) -> tuple[list[dict], str, int]:
+    """Fetch every post slug once (last page -> first) in oldest-first order."""
+    start_check = _utc_now_iso()
+    first_data, first_headers = _fetch_list_page(parser, _list_url(1))
+    if not first_data:
+        raise RuntimeError("listing page 1 returned no posts")
+    raw_total = first_headers.get("x-wp-totalpages")
+    try:
+        total_pages = int(raw_total) if raw_total is not None else 0
+    except ValueError:
+        total_pages = 0
+    if total_pages <= 0:
+        if len(first_data) < 100:
+            total_pages = 1
+        else:
+            raise RuntimeError(
+                "site did not report X-WP-TotalPages; cannot list all slugs safely"
+            )
+    if total_pages > max_pages:
+        raise RuntimeError(
+            f"site has {total_pages} listing pages, above the configured "
+            f"limit of {max_pages}; raise --max-list-pages / MAX_LIST_PAGES"
+        )
+
+    entries: list[dict] = []
+    seen: set[str] = set()
+
+    def add_page(posts: list[dict]) -> None:
+        for post in reversed(posts):
+            entry = _slug_entry_from_post(post)
+            if entry is None or entry["slug"] in seen:
+                continue
+            seen.add(entry["slug"])
+            entries.append(entry)
+
+    log(f"full slug listing: {total_pages} page(s), fetching last page first")
+    fetched = 0
+    for page in range(total_pages, 1, -1):
+        data, _ = _fetch_list_page(parser, _list_url(page))
+        if not data:
+            raise RuntimeError(f"listing page {page} returned no posts")
+        add_page(data)
+        fetched += 1
+        if fetched % 25 == 0 or page == 2:
+            log(f"  slug listing page {page}/{total_pages} ({len(entries)} slugs)")
+    add_page(first_data)
+    entries.sort(key=lambda item: (item.get("date") or "", item["slug"]))
+    log(f"listed {len(entries)} slugs across {total_pages} page(s)")
+    return entries, start_check, total_pages
+
+
+def update_slug_index(
+    parser: robotparser.RobotFileParser | None, index: dict
+) -> list[dict]:
+    """Append new slugs from the newest pages and catch backdated/modified posts."""
+    start_check = _utc_now_iso()
+    known = {entry["slug"] for entry in index["slugs"]}
+    found: list[dict] = []
+
+    def add_posts(posts: list[dict]) -> int:
+        added = 0
+        for post in posts:
+            entry = _slug_entry_from_post(post)
+            if entry is None or entry["slug"] in known:
+                continue
+            known.add(entry["slug"])
+            found.append(entry)
+            added += 1
+        return added
+
+    # 1) New posts at the top of the newest-first listing. Stop after a page
+    # with no unseen slugs (two pages are enough when nothing is new).
+    page = 1
+    while page <= MAX_INCREMENTAL_LIST_PAGES:
+        data, _ = _fetch_list_page(parser, _list_url(page))
+        if not data:
+            break
+        added = add_posts(data)
+        if len(data) < 100 or added == 0:
+            break
+        page += 1
+
+    # 2) Catch posts published with an older date or edited since last check.
+    previous_check = index.get("last_check") or ""
+    if previous_check:
+        page = 1
+        while page <= MAX_INCREMENTAL_LIST_PAGES:
+            url = _list_url(
+                page,
+                orderby="modified",
+                order="asc",
+                extra={"modified_after": previous_check},
+            )
+            data, _ = _fetch_list_page(parser, url)
+            if not data:
+                break
+            add_posts(data)
+            if len(data) < 100:
+                break
+            page += 1
+
+    if found:
+        by_slug = {entry["slug"]: entry for entry in index["slugs"]}
+        for entry in found:
+            by_slug[entry["slug"]] = entry
+        index["slugs"] = sorted(
+            by_slug.values(),
+            key=lambda item: (item.get("date") or "", item["slug"]),
+        )
+    index["last_check"] = start_check
+    index["updated_at"] = start_check
+    log(
+        f"incremental listing: {len(found)} new slug(s), total {len(index['slugs'])}"
+    )
+    return found
+
+
+def select_candidates(
+    index: dict,
+    state: dict,
+    new_entries: list[dict],
+    limit: int,
+) -> list[dict]:
+    """Pick unprocessed posts: newly discovered first, then newest -> oldest."""
+    if limit <= 0:
+        return []
+    processed = state["processed"]
+    chosen: list[dict] = []
+    seen: set[str] = set()
+
+    def add(entry: dict) -> bool:
+        if len(chosen) >= limit:
+            return False
+        slug = entry["slug"]
+        if slug in processed or slug in seen:
+            return True
+        seen.add(slug)
+        chosen.append(entry)
+        return True
+
+    for entry in sorted(
+        new_entries,
+        key=lambda item: (item.get("date") or "", item["slug"]),
+        reverse=True,
+    ):
+        if not add(entry):
+            break
+    if len(chosen) < limit:
+        for entry in reversed(index["slugs"]):
+            if not add(entry):
+                break
+    return chosen
+
+
+def _process_post_entry(entry: dict, genres: list[dict]) -> dict:
+    slug = entry["slug"]
+    try:
+        html = fetch(entry["link"], accept="text/html").decode("utf-8", "replace")
+        tracks, artists, albums, playlists = parse_page(html, slug, genres)
+        return {
+            "entry": entry,
+            "tracks": tracks,
+            "artists": artists,
+            "albums": albums,
+            "playlists": playlists,
+            "error": None,
+        }
+    except Exception as error:  # noqa: BLE001
+        return {
+            "entry": entry,
+            "tracks": [],
+            "artists": [],
+            "albums": [],
+            "playlists": 0,
+            "error": str(error),
+        }
 
 
 def load_state() -> dict:
@@ -975,7 +1399,7 @@ def parse_args() -> argparse.Namespace:
         "--max-posts",
         type=int,
         default=int(os.environ.get("MAX_POSTS", "2000")),
-        help="maximum new post pages to fetch this run (default 2000)",
+        help="maximum unprocessed posts to fetch this run (default 2000)",
     )
     parser.add_argument(
         "--base-url",
@@ -986,69 +1410,122 @@ def parse_args() -> argparse.Namespace:
         "--max-list-pages",
         type=int,
         default=MAX_LIST_PAGES,
-        help="maximum REST listing pages (100 posts each) to enumerate",
+        help="maximum REST listing pages (100 posts each) for the one-time full slug index",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=CRAWL_WORKERS,
+        help="parallel post-page workers (default 4; rate-limited by CRAWL_DELAY)",
     )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    workers = max(1, min(MAX_WORKERS, args.workers))
     check_permission()
     robots = load_robots()
     OUT.mkdir(exist_ok=True)
 
     state = load_state()
     catalog = load_existing()
+    index = load_slug_index()
     log(
         f"existing catalog: {len(catalog['tracks'])} tracks, "
         f"{len(catalog['albums'])} albums, {len(state['processed'])} posts processed"
     )
 
-    log("listing posts via WordPress REST API ...")
-    posts = list_posts(robots, args.max_list_pages)
-    log(f"listed {len(posts)} posts")
+    if not index.get("complete") or not index.get("slugs"):
+        log("building full ordered slug index (one-time; fetched last page -> first)")
+        entries, start_check, total_pages = build_full_slug_index(
+            robots, args.max_list_pages
+        )
+        index = _empty_slug_index()
+        index["slugs"] = entries
+        index["complete"] = True
+        index["last_check"] = start_check
+        index["updated_at"] = start_check
+        new_entries: list[dict] = []
+        ensure_genre_terms(robots, index, entries)
+    else:
+        log(
+            f"incremental slug listing ({len(index['slugs'])} saved slugs; "
+            "checking only newest pages and modified posts)"
+        )
+        new_entries = update_slug_index(robots, index)
+        ensure_genre_terms(robots, index, new_entries)
+    index["genres"] = index.get("genres") if isinstance(index.get("genres"), dict) else {}
 
-    fresh = [post for post in posts if post.get("slug") and post["slug"] not in state["processed"]]
-    log(f"{len(fresh)} new posts; fetching up to {args.max_posts}")
+    candidates = select_candidates(index, state, new_entries, args.max_posts)
+    log(
+        f"selected {len(candidates)} unprocessed post(s) "
+        f"({len(new_entries)} newly discovered); fetching with {workers} worker(s), "
+        f"delay {REQUEST_DELAY}s"
+    )
 
     added = 0
-    for post in fresh[: max(0, args.max_posts)]:
-        slug = str(post["slug"])
-        link = str(post.get("link") or f"{SITE}/?p={post.get('id')}")
-        if not robots_allows(robots, link):
-            log(f"  robots disallows {slug}; marking processed")
-            state["processed"][slug] = "robots-disallowed"
-            continue
+    processed_count = 0
+    if candidates:
+        pending: dict = {}
+        pool = ThreadPoolExecutor(max_workers=workers)
         try:
-            html = fetch(link, accept="text/html").decode("utf-8", "replace")
-            genres = genres_for_post(post)
-            page_tracks, page_artists, page_albums, playlist_count = parse_page(
-                html, slug, genres
-            )
-            if page_tracks:
-                merge(catalog, page_tracks, page_artists, genres, page_albums)
-                added += len(page_tracks)
-                if page_albums:
-                    for album in page_albums:
-                        count = sum(
-                            1
-                            for track in page_tracks
-                            if track.get("album_id") == album["album_id"]
-                        )
-                        log(f"  + {slug}: album «{album['title']}» ({count} track(s))")
+            for entry in candidates:
+                slug = entry["slug"]
+                link = entry["link"]
+                if not robots_allows(robots, link):
+                    log(f"  robots disallows {slug}; marking processed")
+                    state["processed"][slug] = "robots-disallowed"
+                    continue
+                genres = genres_for_entry(entry, index["genres"])
+                future = pool.submit(_process_post_entry, entry, genres)
+                pending[future] = entry
+            total_pending = len(pending)
+            for future in as_completed(pending):
+                entry = pending[future]
+                slug = entry["slug"]
+                try:
+                    result = future.result()
+                except Exception as error:  # noqa: BLE001
+                    result = {"error": str(error)}
+                processed_count += 1
+                error = result.get("error")
+                if error:
+                    log(f"  ! {slug}: {error} (will retry next run)")
                 else:
-                    log(f"  + {slug}: {len(page_tracks)} track(s)")
-            elif playlist_count:
-                log(f"  - {slug}: playlist (skipped)")
-            else:
-                log(f"  - {slug}: no audio (skipped)")
-            state["processed"][slug] = datetime.now(timezone.utc).isoformat()
-        except RuntimeError as error:
-            log(f"  ! {slug}: {error} (will retry next run)")
-        if len(state["processed"]) % 25 == 0:
-            save_state(state)
-        time.sleep(REQUEST_DELAY)
+                    tracks = result.get("tracks") or []
+                    artists = result.get("artists") or []
+                    albums = result.get("albums") or []
+                    playlist_count = int(result.get("playlists") or 0)
+                    genres = genres_for_entry(entry, index["genres"])
+                    if tracks:
+                        merge(catalog, tracks, artists, genres, albums)
+                        added += len(tracks)
+                        if albums:
+                            for album in albums:
+                                count = sum(
+                                    1
+                                    for track in tracks
+                                    if track.get("album_id") == album["album_id"]
+                                )
+                                log(
+                                    f"  + {slug}: album «{album['title']}» ({count} track(s))"
+                                )
+                        else:
+                            log(f"  + {slug}: {len(tracks)} track(s)")
+                    elif playlist_count:
+                        log(f"  - {slug}: playlist (skipped)")
+                    else:
+                        log(f"  - {slug}: no audio (skipped)")
+                    state["processed"][slug] = _utc_now_iso()
+                if len(state["processed"]) % 25 == 0:
+                    save_state(state)
+                if processed_count % 100 == 0 and processed_count != total_pending:
+                    log(f"  progress: {processed_count}/{total_pending}")
+        finally:
+            pool.shutdown(wait=True, cancel_futures=False)
 
+    save_slug_index(index)
     save_catalog(catalog, args.base_url)
     save_state(state)
     log(f"done: +{added} tracks this run")
