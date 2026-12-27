@@ -1,8 +1,8 @@
 {
   "version": 1,
   "complete": true,
-  "updated_at": "2026-12-27T09:50:28Z",
-  "last_check": "2026-12-27T09:50:28Z",
+  "updated_at": "2026-12-27T19:24:44Z",
+  "last_check": "2026-12-27T19:24:44Z",
   "genres": {"23406":{"name":"عاشقانه","slug":"romantic"},"23407":{"name":"آهنگ رپ","slug":"rap"},"23408":{"name":"هوش مصنوعی","slug":"ai-music"},"23409":{"name":"آهنگ شاد","slug":"happy-music"},"23410":{"name":"آهنگ غمگین","slug":"sad-music"},"23411":{"name":"آهنگ بی کلام","slug":"instrumental-music"},"23412":{"name":"آهنگ خارجی","slug":"foreign-music"},"23414":{"name":"آهنگ لکی","slug":"laki-music"},"23415":{"name":"آهنگ لری","slug":"lori-music"},"23416":{"name":"آهنگ کردی","slug":"kordi-music"},"23417":{"name":"مداحی","slug":"madahi"},"23436":{"name":"آهنگ دلی","slug":"deli-music"},"23555":{"name":"آهنگ کودکانه","slug":"koodakane"},"23615":{"name":"آهنگ ترکی","slug":"torki"},"23678":{"name":"آهنگ عربی","slug":"arabi"},"23692":{"name":"آهنگ مازندرانی","slug":"mazandarani"},"23739":{"name":"آهنگ بندری","slug":"bandari"},"23802":{"name":"پادکست","slug":"podcast"},"23837":{"name":"آهنگ قدیمی","slug":"old-music"}},
   "slugs": [
     {"slug":"mohsen-yeganeh-omidi-ke-nemibazam","link":"https://biamusic.ir/music/mohsen-yeganeh-omidi-ke-nemibazam/","date":"2018-03-30T23:34:45","genre":[]},
@@ -41586,6 +41586,14 @@
     {"slug":"hassan-shojaee-sogoli","link":"https://biamusic.ir/album/hassan-shojaee-sogoli/","date":"2026-12-27T11:18:51","genre":[]},
     {"slug":"hassan-shojaee-bandar-abbas","link":"https://biamusic.ir/album/hassan-shojaee-bandar-abbas/","date":"2026-12-27T11:19:02","genre":[]},
     {"slug":"hassan-shojaee","link":"https://biamusic.ir/biography/hassan-shojaee/","date":"2026-12-27T11:27:45","genre":[]},
-    {"slug":"aras-arjmand-zemeston","link":"https://biamusic.ir/music/aras-arjmand-zemeston/","date":"2026-12-27T12:28:43","genre":[23408]}
+    {"slug":"aras-arjmand-zemeston","link":"https://biamusic.ir/music/aras-arjmand-zemeston/","date":"2026-12-27T12:28:43","genre":[23408]},
+    {"slug":"ehsan-tehranchi-yek-tarafe","link":"https://biamusic.ir/music/ehsan-tehranchi-yek-tarafe/","date":"2026-12-27T17:40:32","genre":[]},
+    {"slug":"best-musics-iranian-international-rock","link":"https://biamusic.ir/playlist/best-musics-iranian-international-rock/","date":"2026-12-27T17:49:56","genre":[23412]},
+    {"slug":"masih-arash-deli-bia","link":"https://biamusic.ir/music/masih-arash-deli-bia/","date":"2026-12-27T18:21:45","genre":[]},
+    {"slug":"hasan-baba-zamano-bargardoon","link":"https://biamusic.ir/music/hasan-baba-zamano-bargardoon/","date":"2026-12-27T18:24:38","genre":[]},
+    {"slug":"ferovaal-baqa-gerdim-uzumme","link":"https://biamusic.ir/music/ferovaal-baqa-gerdim-uzumme/","date":"2026-12-27T18:38:41","genre":[23615,23408]},
+    {"slug":"ehaam-andoohe-khazan","link":"https://biamusic.ir/music/ehaam-andoohe-khazan/","date":"2026-12-27T19:47:40","genre":[]},
+    {"slug":"khosro-baghal","link":"https://biamusic.ir/music/khosro-baghal/","date":"2026-12-27T22:06:56","genre":[23408]},
+    {"slug":"minel-dishab-khabe-tora-didam","link":"https://biamusic.ir/music/minel-dishab-khabe-tora-didam/","date":"2026-12-27T22:24:58","genre":[23408]}
   ]
 }
