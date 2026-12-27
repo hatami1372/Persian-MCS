@@ -1,8 +1,8 @@
 {
   "version": 1,
   "complete": true,
-  "updated_at": "2026-12-27T05:14:10Z",
-  "last_check": "2026-12-27T05:14:10Z",
+  "updated_at": "2026-12-27T09:50:28Z",
+  "last_check": "2026-12-27T09:50:28Z",
   "genres": {"23406":{"name":"عاشقانه","slug":"romantic"},"23407":{"name":"آهنگ رپ","slug":"rap"},"23408":{"name":"هوش مصنوعی","slug":"ai-music"},"23409":{"name":"آهنگ شاد","slug":"happy-music"},"23410":{"name":"آهنگ غمگین","slug":"sad-music"},"23411":{"name":"آهنگ بی کلام","slug":"instrumental-music"},"23412":{"name":"آهنگ خارجی","slug":"foreign-music"},"23414":{"name":"آهنگ لکی","slug":"laki-music"},"23415":{"name":"آهنگ لری","slug":"lori-music"},"23416":{"name":"آهنگ کردی","slug":"kordi-music"},"23417":{"name":"مداحی","slug":"madahi"},"23436":{"name":"آهنگ دلی","slug":"deli-music"},"23555":{"name":"آهنگ کودکانه","slug":"koodakane"},"23615":{"name":"آهنگ ترکی","slug":"torki"},"23678":{"name":"آهنگ عربی","slug":"arabi"},"23692":{"name":"آهنگ مازندرانی","slug":"mazandarani"},"23739":{"name":"آهنگ بندری","slug":"bandari"},"23802":{"name":"پادکست","slug":"podcast"},"23837":{"name":"آهنگ قدیمی","slug":"old-music"}},
   "slugs": [
     {"slug":"mohsen-yeganeh-omidi-ke-nemibazam","link":"https://biamusic.ir/music/mohsen-yeganeh-omidi-ke-nemibazam/","date":"2018-03-30T23:34:45","genre":[]},
@@ -41575,6 +41575,17 @@
     {"slug":"farhad-raha-man-shekastam","link":"https://biamusic.ir/music/farhad-raha-man-shekastam/","date":"2026-12-26T17:29:32","genre":[23408]},
     {"slug":"ai-trending-instagram-remix","link":"https://biamusic.ir/playlist/ai-trending-instagram-remix/","date":"2026-12-26T19:40:13","genre":[23408]},
     {"slug":"cinava-vaghti-ba-mani","link":"https://biamusic.ir/music/cinava-vaghti-ba-mani/","date":"2026-12-26T20:16:33","genre":[23408]},
-    {"slug":"hossein-saburi-sang-kaghaz-gheychi","link":"https://biamusic.ir/music/hossein-saburi-sang-kaghaz-gheychi/","date":"2026-12-26T22:03:32","genre":[]}
+    {"slug":"hossein-saburi-sang-kaghaz-gheychi","link":"https://biamusic.ir/music/hossein-saburi-sang-kaghaz-gheychi/","date":"2026-12-26T22:03:32","genre":[]},
+    {"slug":"vesal-alavi-angour-poush","link":"https://biamusic.ir/music/vesal-alavi-angour-poush/","date":"2026-12-27T09:39:05","genre":[]},
+    {"slug":"kaya-phobia-live","link":"https://biamusic.ir/music/kaya-phobia-live/","date":"2026-12-27T09:53:59","genre":[23408]},
+    {"slug":"bahman-behrad-khodam","link":"https://biamusic.ir/music/bahman-behrad-khodam/","date":"2026-12-27T10:51:05","genre":[23408]},
+    {"slug":"arta-kash-boodi","link":"https://biamusic.ir/music/arta-kash-boodi/","date":"2026-12-27T10:51:14","genre":[23407]},
+    {"slug":"hassan-shojaee-kabootare-haram","link":"https://biamusic.ir/album/hassan-shojaee-kabootare-haram/","date":"2026-12-27T11:18:18","genre":[]},
+    {"slug":"hassan-shojaee-fanoos","link":"https://biamusic.ir/album/hassan-shojaee-fanoos/","date":"2026-12-27T11:18:30","genre":[]},
+    {"slug":"hassan-shojaee-parastooha","link":"https://biamusic.ir/album/hassan-shojaee-parastooha/","date":"2026-12-27T11:18:41","genre":[]},
+    {"slug":"hassan-shojaee-sogoli","link":"https://biamusic.ir/album/hassan-shojaee-sogoli/","date":"2026-12-27T11:18:51","genre":[]},
+    {"slug":"hassan-shojaee-bandar-abbas","link":"https://biamusic.ir/album/hassan-shojaee-bandar-abbas/","date":"2026-12-27T11:19:02","genre":[]},
+    {"slug":"hassan-shojaee","link":"https://biamusic.ir/biography/hassan-shojaee/","date":"2026-12-27T11:27:45","genre":[]},
+    {"slug":"aras-arjmand-zemeston","link":"https://biamusic.ir/music/aras-arjmand-zemeston/","date":"2026-12-27T12:28:43","genre":[23408]}
   ]
 }

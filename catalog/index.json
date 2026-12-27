@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "revision": "e05c660792406dd2e43e1994685204e55328e702a675b8d47d39daa61a09561b",
-  "updated_at": "2026-12-27T05:31:08Z",
+  "revision": "b69998d180da9a7cb75f5d7ccd2c49b0bbb0fbdaf4dc8d9db913204d3c1ae031",
+  "updated_at": "2026-12-27T10:07:29Z",
   "catalogs": [
     "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog.json",
     "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog-2.json",
