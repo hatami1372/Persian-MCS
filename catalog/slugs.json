@@ -1,8 +1,8 @@
 {
   "version": 1,
   "complete": true,
-  "updated_at": "2026-12-28T00:06:12Z",
-  "last_check": "2026-12-28T00:06:12Z",
+  "updated_at": "2026-12-28T10:53:02Z",
+  "last_check": "2026-12-28T10:53:02Z",
   "genres": {"23406":{"name":"عاشقانه","slug":"romantic"},"23407":{"name":"آهنگ رپ","slug":"rap"},"23408":{"name":"هوش مصنوعی","slug":"ai-music"},"23409":{"name":"آهنگ شاد","slug":"happy-music"},"23410":{"name":"آهنگ غمگین","slug":"sad-music"},"23411":{"name":"آهنگ بی کلام","slug":"instrumental-music"},"23412":{"name":"آهنگ خارجی","slug":"foreign-music"},"23414":{"name":"آهنگ لکی","slug":"laki-music"},"23415":{"name":"آهنگ لری","slug":"lori-music"},"23416":{"name":"آهنگ کردی","slug":"kordi-music"},"23417":{"name":"مداحی","slug":"madahi"},"23436":{"name":"آهنگ دلی","slug":"deli-music"},"23555":{"name":"آهنگ کودکانه","slug":"koodakane"},"23615":{"name":"آهنگ ترکی","slug":"torki"},"23678":{"name":"آهنگ عربی","slug":"arabi"},"23692":{"name":"آهنگ مازندرانی","slug":"mazandarani"},"23739":{"name":"آهنگ بندری","slug":"bandari"},"23802":{"name":"پادکست","slug":"podcast"},"23837":{"name":"آهنگ قدیمی","slug":"old-music"}},
   "slugs": [
     {"slug":"mohsen-yeganeh-omidi-ke-nemibazam","link":"https://biamusic.ir/music/mohsen-yeganeh-omidi-ke-nemibazam/","date":"2018-03-30T23:34:45","genre":[]},
@@ -41594,6 +41594,11 @@
     {"slug":"ferovaal-baqa-gerdim-uzumme","link":"https://biamusic.ir/music/ferovaal-baqa-gerdim-uzumme/","date":"2026-12-27T18:38:41","genre":[23615,23408]},
     {"slug":"ehaam-andoohe-khazan","link":"https://biamusic.ir/music/ehaam-andoohe-khazan/","date":"2026-12-27T19:47:40","genre":[]},
     {"slug":"khosro-baghal","link":"https://biamusic.ir/music/khosro-baghal/","date":"2026-12-27T22:06:56","genre":[23408]},
-    {"slug":"minel-dishab-khabe-tora-didam","link":"https://biamusic.ir/music/minel-dishab-khabe-tora-didam/","date":"2026-12-27T22:24:58","genre":[23408]}
+    {"slug":"minel-dishab-khabe-tora-didam","link":"https://biamusic.ir/music/minel-dishab-khabe-tora-didam/","date":"2026-12-27T22:24:58","genre":[23408]},
+    {"slug":"dr-emotional-soghati","link":"https://biamusic.ir/music/dr-emotional-soghati/","date":"2026-12-28T09:18:00","genre":[23408]},
+    {"slug":"darkoob-band-darkoob","link":"https://biamusic.ir/album/darkoob-band-darkoob/","date":"2026-12-28T09:56:06","genre":[]},
+    {"slug":"mohammad-esfahani-shokoh","link":"https://biamusic.ir/album/mohammad-esfahani-shokoh/","date":"2026-12-28T10:14:30","genre":[]},
+    {"slug":"sohrab-abootorabi-bolbol","link":"https://biamusic.ir/music/sohrab-abootorabi-bolbol/","date":"2026-12-28T10:21:38","genre":[23408]},
+    {"slug":"masoud-fardmanesh-best-musics","link":"https://biamusic.ir/playlist/masoud-fardmanesh-best-musics/","date":"2026-12-28T12:53:21","genre":[]}
   ]
 }
