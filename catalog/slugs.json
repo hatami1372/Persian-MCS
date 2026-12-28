@@ -1,8 +1,8 @@
 {
   "version": 1,
   "complete": true,
-  "updated_at": "2026-12-28T10:53:02Z",
-  "last_check": "2026-12-28T10:53:02Z",
+  "updated_at": "2026-12-28T20:07:30Z",
+  "last_check": "2026-12-28T20:07:30Z",
   "genres": {"23406":{"name":"عاشقانه","slug":"romantic"},"23407":{"name":"آهنگ رپ","slug":"rap"},"23408":{"name":"هوش مصنوعی","slug":"ai-music"},"23409":{"name":"آهنگ شاد","slug":"happy-music"},"23410":{"name":"آهنگ غمگین","slug":"sad-music"},"23411":{"name":"آهنگ بی کلام","slug":"instrumental-music"},"23412":{"name":"آهنگ خارجی","slug":"foreign-music"},"23414":{"name":"آهنگ لکی","slug":"laki-music"},"23415":{"name":"آهنگ لری","slug":"lori-music"},"23416":{"name":"آهنگ کردی","slug":"kordi-music"},"23417":{"name":"مداحی","slug":"madahi"},"23436":{"name":"آهنگ دلی","slug":"deli-music"},"23555":{"name":"آهنگ کودکانه","slug":"koodakane"},"23615":{"name":"آهنگ ترکی","slug":"torki"},"23678":{"name":"آهنگ عربی","slug":"arabi"},"23692":{"name":"آهنگ مازندرانی","slug":"mazandarani"},"23739":{"name":"آهنگ بندری","slug":"bandari"},"23802":{"name":"پادکست","slug":"podcast"},"23837":{"name":"آهنگ قدیمی","slug":"old-music"}},
   "slugs": [
     {"slug":"mohsen-yeganeh-omidi-ke-nemibazam","link":"https://biamusic.ir/music/mohsen-yeganeh-omidi-ke-nemibazam/","date":"2018-03-30T23:34:45","genre":[]},
@@ -41599,6 +41599,19 @@
     {"slug":"darkoob-band-darkoob","link":"https://biamusic.ir/album/darkoob-band-darkoob/","date":"2026-12-28T09:56:06","genre":[]},
     {"slug":"mohammad-esfahani-shokoh","link":"https://biamusic.ir/album/mohammad-esfahani-shokoh/","date":"2026-12-28T10:14:30","genre":[]},
     {"slug":"sohrab-abootorabi-bolbol","link":"https://biamusic.ir/music/sohrab-abootorabi-bolbol/","date":"2026-12-28T10:21:38","genre":[23408]},
-    {"slug":"masoud-fardmanesh-best-musics","link":"https://biamusic.ir/playlist/masoud-fardmanesh-best-musics/","date":"2026-12-28T12:53:21","genre":[]}
+    {"slug":"masoud-fardmanesh-best-musics","link":"https://biamusic.ir/playlist/masoud-fardmanesh-best-musics/","date":"2026-12-28T12:53:21","genre":[]},
+    {"slug":"ainaghmeh-mardi","link":"https://biamusic.ir/music/ainaghmeh-mardi/","date":"2026-12-28T16:32:49","genre":[23408]},
+    {"slug":"ferovaal-velvet-nights","link":"https://biamusic.ir/album/ferovaal-velvet-nights/","date":"2026-12-28T17:02:19","genre":[23412,23408]},
+    {"slug":"ehaam-andoohe-khazan-2","link":"https://biamusic.ir/video/ehaam-andoohe-khazan-2/","date":"2026-12-28T17:08:05","genre":[]},
+    {"slug":"jamshid-naghshe-ziba","link":"https://biamusic.ir/album/jamshid-naghshe-ziba/","date":"2026-12-28T18:16:02","genre":[]},
+    {"slug":"jamshid-khosh-amadi","link":"https://biamusic.ir/album/jamshid-khosh-amadi/","date":"2026-12-28T18:16:15","genre":[]},
+    {"slug":"jamshid-faribaneh","link":"https://biamusic.ir/album/jamshid-faribaneh/","date":"2026-12-28T18:16:27","genre":[]},
+    {"slug":"jamshid-avalin-negah","link":"https://biamusic.ir/album/jamshid-avalin-negah/","date":"2026-12-28T18:16:39","genre":[]},
+    {"slug":"jamshid-saniyeha","link":"https://biamusic.ir/album/jamshid-saniyeha/","date":"2026-12-28T18:16:51","genre":[]},
+    {"slug":"minel-ahoye-farari","link":"https://biamusic.ir/music/minel-ahoye-farari/","date":"2026-12-28T18:20:32","genre":[23408]},
+    {"slug":"rahvan-himan-baghale-to","link":"https://biamusic.ir/music/rahvan-himan-baghale-to/","date":"2026-12-28T18:28:30","genre":[23408]},
+    {"slug":"pianik-che-kabar","link":"https://biamusic.ir/music/pianik-che-kabar/","date":"2026-12-28T19:00:40","genre":[]},
+    {"slug":"farhad-raha-delam-gerefte","link":"https://biamusic.ir/music/farhad-raha-delam-gerefte/","date":"2026-12-28T19:11:36","genre":[23408]},
+    {"slug":"chvrsi-kalaafe","link":"https://biamusic.ir/music/chvrsi-kalaafe/","date":"2026-12-28T20:03:30","genre":[23407]}
   ]
 }
