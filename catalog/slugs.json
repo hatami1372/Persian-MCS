@@ -1,8 +1,8 @@
 {
   "version": 1,
   "complete": true,
-  "updated_at": "2026-12-28T20:07:30Z",
-  "last_check": "2026-12-28T20:07:30Z",
+  "updated_at": "2026-12-29T10:27:45Z",
+  "last_check": "2026-12-29T10:27:45Z",
   "genres": {"23406":{"name":"عاشقانه","slug":"romantic"},"23407":{"name":"آهنگ رپ","slug":"rap"},"23408":{"name":"هوش مصنوعی","slug":"ai-music"},"23409":{"name":"آهنگ شاد","slug":"happy-music"},"23410":{"name":"آهنگ غمگین","slug":"sad-music"},"23411":{"name":"آهنگ بی کلام","slug":"instrumental-music"},"23412":{"name":"آهنگ خارجی","slug":"foreign-music"},"23414":{"name":"آهنگ لکی","slug":"laki-music"},"23415":{"name":"آهنگ لری","slug":"lori-music"},"23416":{"name":"آهنگ کردی","slug":"kordi-music"},"23417":{"name":"مداحی","slug":"madahi"},"23436":{"name":"آهنگ دلی","slug":"deli-music"},"23555":{"name":"آهنگ کودکانه","slug":"koodakane"},"23615":{"name":"آهنگ ترکی","slug":"torki"},"23678":{"name":"آهنگ عربی","slug":"arabi"},"23692":{"name":"آهنگ مازندرانی","slug":"mazandarani"},"23739":{"name":"آهنگ بندری","slug":"bandari"},"23802":{"name":"پادکست","slug":"podcast"},"23837":{"name":"آهنگ قدیمی","slug":"old-music"}},
   "slugs": [
     {"slug":"mohsen-yeganeh-omidi-ke-nemibazam","link":"https://biamusic.ir/music/mohsen-yeganeh-omidi-ke-nemibazam/","date":"2018-03-30T23:34:45","genre":[]},
@@ -41612,6 +41612,13 @@
     {"slug":"rahvan-himan-baghale-to","link":"https://biamusic.ir/music/rahvan-himan-baghale-to/","date":"2026-12-28T18:28:30","genre":[23408]},
     {"slug":"pianik-che-kabar","link":"https://biamusic.ir/music/pianik-che-kabar/","date":"2026-12-28T19:00:40","genre":[]},
     {"slug":"farhad-raha-delam-gerefte","link":"https://biamusic.ir/music/farhad-raha-delam-gerefte/","date":"2026-12-28T19:11:36","genre":[23408]},
-    {"slug":"chvrsi-kalaafe","link":"https://biamusic.ir/music/chvrsi-kalaafe/","date":"2026-12-28T20:03:30","genre":[23407]}
+    {"slug":"chvrsi-kalaafe","link":"https://biamusic.ir/music/chvrsi-kalaafe/","date":"2026-12-28T20:03:30","genre":[23407]},
+    {"slug":"farzad-vaghar-fall-hafez","link":"https://biamusic.ir/music/farzad-vaghar-fall-hafez/","date":"2026-12-29T09:42:32","genre":[]},
+    {"slug":"ferovaal-nostalgia-club-ep-09","link":"https://biamusic.ir/music/ferovaal-nostalgia-club-ep-09/","date":"2026-12-29T10:34:02","genre":[23802,23408]},
+    {"slug":"kaya-mesl-khodet","link":"https://biamusic.ir/music/kaya-mesl-khodet/","date":"2026-12-29T10:39:49","genre":[23408]},
+    {"slug":"jamshid","link":"https://biamusic.ir/biography/jamshid/","date":"2026-12-29T10:48:18","genre":[]},
+    {"slug":"djvonka-to-kojayi","link":"https://biamusic.ir/music/djvonka-to-kojayi/","date":"2026-12-29T10:51:32","genre":[23802]},
+    {"slug":"heen-and-mehrad-hidden-alavis","link":"https://biamusic.ir/album/heen-and-mehrad-hidden-alavis/","date":"2026-12-29T11:18:58","genre":[23407]},
+    {"slug":"yaser-binam-marde-paeizi-2","link":"https://biamusic.ir/album/yaser-binam-marde-paeizi-2/","date":"2026-12-29T11:22:39","genre":[23407]}
   ]
 }
