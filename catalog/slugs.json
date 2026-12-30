@@ -1,8 +1,8 @@
 {
   "version": 1,
   "complete": true,
-  "updated_at": "2026-12-29T10:27:45Z",
-  "last_check": "2026-12-29T10:27:45Z",
+  "updated_at": "2026-12-30T10:20:20Z",
+  "last_check": "2026-12-30T10:20:20Z",
   "genres": {"23406":{"name":"عاشقانه","slug":"romantic"},"23407":{"name":"آهنگ رپ","slug":"rap"},"23408":{"name":"هوش مصنوعی","slug":"ai-music"},"23409":{"name":"آهنگ شاد","slug":"happy-music"},"23410":{"name":"آهنگ غمگین","slug":"sad-music"},"23411":{"name":"آهنگ بی کلام","slug":"instrumental-music"},"23412":{"name":"آهنگ خارجی","slug":"foreign-music"},"23414":{"name":"آهنگ لکی","slug":"laki-music"},"23415":{"name":"آهنگ لری","slug":"lori-music"},"23416":{"name":"آهنگ کردی","slug":"kordi-music"},"23417":{"name":"مداحی","slug":"madahi"},"23436":{"name":"آهنگ دلی","slug":"deli-music"},"23555":{"name":"آهنگ کودکانه","slug":"koodakane"},"23615":{"name":"آهنگ ترکی","slug":"torki"},"23678":{"name":"آهنگ عربی","slug":"arabi"},"23692":{"name":"آهنگ مازندرانی","slug":"mazandarani"},"23739":{"name":"آهنگ بندری","slug":"bandari"},"23802":{"name":"پادکست","slug":"podcast"},"23837":{"name":"آهنگ قدیمی","slug":"old-music"}},
   "slugs": [
     {"slug":"mohsen-yeganeh-omidi-ke-nemibazam","link":"https://biamusic.ir/music/mohsen-yeganeh-omidi-ke-nemibazam/","date":"2018-03-30T23:34:45","genre":[]},
@@ -41619,6 +41619,27 @@
     {"slug":"jamshid","link":"https://biamusic.ir/biography/jamshid/","date":"2026-12-29T10:48:18","genre":[]},
     {"slug":"djvonka-to-kojayi","link":"https://biamusic.ir/music/djvonka-to-kojayi/","date":"2026-12-29T10:51:32","genre":[23802]},
     {"slug":"heen-and-mehrad-hidden-alavis","link":"https://biamusic.ir/album/heen-and-mehrad-hidden-alavis/","date":"2026-12-29T11:18:58","genre":[23407]},
-    {"slug":"yaser-binam-marde-paeizi-2","link":"https://biamusic.ir/album/yaser-binam-marde-paeizi-2/","date":"2026-12-29T11:22:39","genre":[23407]}
+    {"slug":"yaser-binam-marde-paeizi-2","link":"https://biamusic.ir/album/yaser-binam-marde-paeizi-2/","date":"2026-12-29T11:22:39","genre":[23407]},
+    {"slug":"hossein-tavakoli-kojaei","link":"https://biamusic.ir/music/hossein-tavakoli-kojaei/","date":"2026-12-29T16:29:44","genre":[]},
+    {"slug":"sina-sarlak-che-konam-2","link":"https://biamusic.ir/album/sina-sarlak-che-konam-2/","date":"2026-12-29T17:02:04","genre":[]},
+    {"slug":"kourosh-yaghmaei-tavalodet-mobarak","link":"https://biamusic.ir/album/kourosh-yaghmaei-tavalodet-mobarak/","date":"2026-12-29T17:02:17","genre":[23555]},
+    {"slug":"babak-rahnama-donya-ghashange","link":"https://biamusic.ir/album/babak-rahnama-donya-ghashange/","date":"2026-12-29T17:02:30","genre":[]},
+    {"slug":"salar-aghili-ghesseye-baran","link":"https://biamusic.ir/album/salar-aghili-ghesseye-baran/","date":"2026-12-29T17:02:43","genre":[]},
+    {"slug":"salar-aghili-mehrnavazan-orchestra-live","link":"https://biamusic.ir/album/salar-aghili-mehrnavazan-orchestra-live/","date":"2026-12-29T17:02:56","genre":[]},
+    {"slug":"farhad-arome-jonam","link":"https://biamusic.ir/music/farhad-arome-jonam/","date":"2026-12-29T17:24:09","genre":[23408]},
+    {"slug":"alirad-baroon","link":"https://biamusic.ir/music/alirad-baroon/","date":"2026-12-29T17:40:18","genre":[]},
+    {"slug":"nami-abdollahi-moo-meshki","link":"https://biamusic.ir/music/nami-abdollahi-moo-meshki/","date":"2026-12-29T17:52:03","genre":[]},
+    {"slug":"raibod-lashkarkeshi","link":"https://biamusic.ir/music/raibod-lashkarkeshi/","date":"2026-12-29T19:20:41","genre":[23408]},
+    {"slug":"azizsolmusic-yavash-yavash","link":"https://biamusic.ir/music/azizsolmusic-yavash-yavash/","date":"2026-12-29T20:09:08","genre":[23409,23408]},
+    {"slug":"lajbaziyat-panicnine","link":"https://biamusic.ir/music/lajbaziyat-panicnine/","date":"2026-12-30T08:01:59","genre":[23407]},
+    {"slug":"hoodadk4-021-2026","link":"https://biamusic.ir/music/hoodadk4-021-2026/","date":"2026-12-30T08:07:58","genre":[23407]},
+    {"slug":"sohrab-abootorabi-bargard","link":"https://biamusic.ir/music/sohrab-abootorabi-bargard/","date":"2026-12-30T08:41:22","genre":[]},
+    {"slug":"simin-ghanem-range-mesi-track","link":"https://biamusic.ir/music/simin-ghanem-range-mesi-track/","date":"2026-12-30T09:29:20","genre":[]},
+    {"slug":"simin-ghanem-noghteye-payane-gham","link":"https://biamusic.ir/music/simin-ghanem-noghteye-payane-gham/","date":"2026-12-30T09:29:23","genre":[]},
+    {"slug":"shayan-jafarnejad-parandeye-mohajer","link":"https://biamusic.ir/music/shayan-jafarnejad-parandeye-mohajer/","date":"2026-12-30T09:30:28","genre":[23408]},
+    {"slug":"khojasteh-don-t-stop","link":"https://biamusic.ir/music/khojasteh-don-t-stop/","date":"2026-12-30T09:38:33","genre":[23407]},
+    {"slug":"mohammad-esfahani-alnor","link":"https://biamusic.ir/album/mohammad-esfahani-alnor/","date":"2026-12-30T12:06:27","genre":[]},
+    {"slug":"farhad-yavash-yavash","link":"https://biamusic.ir/music/farhad-yavash-yavash/","date":"2026-12-30T12:39:29","genre":[23408]},
+    {"slug":"aziz-sol-ye-bacheh","link":"https://biamusic.ir/music/aziz-sol-ye-bacheh/","date":"2026-12-30T12:44:03","genre":[23408]}
   ]
 }
