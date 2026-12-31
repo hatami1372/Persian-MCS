@@ -1,8 +1,8 @@
 {
   "version": 1,
   "complete": true,
-  "updated_at": "2026-12-31T10:13:18Z",
-  "last_check": "2026-12-31T10:13:18Z",
+  "updated_at": "2026-12-31T21:36:01Z",
+  "last_check": "2026-12-31T21:36:01Z",
   "genres": {"23406":{"name":"عاشقانه","slug":"romantic"},"23407":{"name":"آهنگ رپ","slug":"rap"},"23408":{"name":"هوش مصنوعی","slug":"ai-music"},"23409":{"name":"آهنگ شاد","slug":"happy-music"},"23410":{"name":"آهنگ غمگین","slug":"sad-music"},"23411":{"name":"آهنگ بی کلام","slug":"instrumental-music"},"23412":{"name":"آهنگ خارجی","slug":"foreign-music"},"23414":{"name":"آهنگ لکی","slug":"laki-music"},"23415":{"name":"آهنگ لری","slug":"lori-music"},"23416":{"name":"آهنگ کردی","slug":"kordi-music"},"23417":{"name":"مداحی","slug":"madahi"},"23436":{"name":"آهنگ دلی","slug":"deli-music"},"23555":{"name":"آهنگ کودکانه","slug":"koodakane"},"23615":{"name":"آهنگ ترکی","slug":"torki"},"23678":{"name":"آهنگ عربی","slug":"arabi"},"23692":{"name":"آهنگ مازندرانی","slug":"mazandarani"},"23739":{"name":"آهنگ بندری","slug":"bandari"},"23802":{"name":"پادکست","slug":"podcast"},"23837":{"name":"آهنگ قدیمی","slug":"old-music"}},
   "slugs": [
     {"slug":"mohsen-yeganeh-omidi-ke-nemibazam","link":"https://biamusic.ir/music/mohsen-yeganeh-omidi-ke-nemibazam/","date":"2018-03-30T23:34:45","genre":[]},
@@ -41666,6 +41666,17 @@
     {"slug":"harmophonic-ey-saghi","link":"https://biamusic.ir/music/harmophonic-ey-saghi/","date":"2026-12-31T11:42:13","genre":[23408]},
     {"slug":"mohammad-baheri-bemoon","link":"https://biamusic.ir/music/mohammad-baheri-bemoon/","date":"2026-12-31T11:51:16","genre":[]},
     {"slug":"hamidreza-aeen-cheshme-ghajari","link":"https://biamusic.ir/music/hamidreza-aeen-cheshme-ghajari/","date":"2026-12-31T12:34:47","genre":[23406]},
-    {"slug":"masoud-jalalvand-panjshanbe-ha","link":"https://biamusic.ir/music/masoud-jalalvand-panjshanbe-ha/","date":"2026-12-31T12:40:11","genre":[23408]}
+    {"slug":"masoud-jalalvand-panjshanbe-ha","link":"https://biamusic.ir/music/masoud-jalalvand-panjshanbe-ha/","date":"2026-12-31T12:40:11","genre":[23408]},
+    {"slug":"mohsen-namjoo-bitaab","link":"https://biamusic.ir/album/mohsen-namjoo-bitaab/","date":"2026-12-31T16:51:27","genre":[]},
+    {"slug":"amir-shamloo-bala-bala","link":"https://biamusic.ir/album/amir-shamloo-bala-bala/","date":"2026-12-31T16:51:40","genre":[]},
+    {"slug":"amir-shamloo-khanoom-khanooma","link":"https://biamusic.ir/album/amir-shamloo-khanoom-khanooma/","date":"2026-12-31T16:51:54","genre":[]},
+    {"slug":"amir-shamloo-namaze-eshgh","link":"https://biamusic.ir/album/amir-shamloo-namaze-eshgh/","date":"2026-12-31T16:52:07","genre":[]},
+    {"slug":"amir-shamloo-farda-kheyli-direh","link":"https://biamusic.ir/album/amir-shamloo-farda-kheyli-direh/","date":"2026-12-31T16:52:20","genre":[]},
+    {"slug":"khodaverdi-bros-vahshi-dost-dashtani","link":"https://biamusic.ir/music/khodaverdi-bros-vahshi-dost-dashtani/","date":"2026-12-31T16:56:55","genre":[]},
+    {"slug":"shayan-jafarnejad-adam-o-hava","link":"https://biamusic.ir/music/shayan-jafarnejad-adam-o-hava/","date":"2026-12-31T17:06:45","genre":[23406,23408]},
+    {"slug":"amir-shamloo","link":"https://biamusic.ir/biography/amir-shamloo/","date":"2026-12-31T17:24:13","genre":[]},
+    {"slug":"googoosh-ai-best-musics","link":"https://biamusic.ir/playlist/googoosh-ai-best-musics/","date":"2026-12-31T18:03:35","genre":[23408]},
+    {"slug":"reza-sadeghi-khordad","link":"https://biamusic.ir/music/reza-sadeghi-khordad/","date":"2026-12-31T18:19:54","genre":[]},
+    {"slug":"raibod-par-mizane","link":"https://biamusic.ir/music/raibod-par-mizane/","date":"2026-12-31T18:45:40","genre":[]}
   ]
 }
