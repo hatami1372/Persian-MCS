@@ -1,8 +1,8 @@
 {
   "version": 1,
   "complete": true,
-  "updated_at": "2027-01-01T05:53:38Z",
-  "last_check": "2027-01-01T05:53:38Z",
+  "updated_at": "2027-01-01T06:17:49Z",
+  "last_check": "2027-01-01T06:17:49Z",
   "genres": {"23406":{"name":"عاشقانه","slug":"romantic"},"23407":{"name":"آهنگ رپ","slug":"rap"},"23408":{"name":"هوش مصنوعی","slug":"ai-music"},"23409":{"name":"آهنگ شاد","slug":"happy-music"},"23410":{"name":"آهنگ غمگین","slug":"sad-music"},"23411":{"name":"آهنگ بی کلام","slug":"instrumental-music"},"23412":{"name":"آهنگ خارجی","slug":"foreign-music"},"23414":{"name":"آهنگ لکی","slug":"laki-music"},"23415":{"name":"آهنگ لری","slug":"lori-music"},"23416":{"name":"آهنگ کردی","slug":"kordi-music"},"23417":{"name":"مداحی","slug":"madahi"},"23436":{"name":"آهنگ دلی","slug":"deli-music"},"23555":{"name":"آهنگ کودکانه","slug":"koodakane"},"23615":{"name":"آهنگ ترکی","slug":"torki"},"23678":{"name":"آهنگ عربی","slug":"arabi"},"23692":{"name":"آهنگ مازندرانی","slug":"mazandarani"},"23739":{"name":"آهنگ بندری","slug":"bandari"},"23802":{"name":"پادکست","slug":"podcast"},"23837":{"name":"آهنگ قدیمی","slug":"old-music"}},
   "slugs": [
     {"slug":"mohsen-yeganeh-omidi-ke-nemibazam","link":"https://biamusic.ir/music/mohsen-yeganeh-omidi-ke-nemibazam/","date":"2018-03-30T23:34:45","genre":[]},
@@ -41677,6 +41677,15 @@
     {"slug":"amir-shamloo","link":"https://biamusic.ir/biography/amir-shamloo/","date":"2026-12-31T17:24:13","genre":[]},
     {"slug":"googoosh-ai-best-musics","link":"https://biamusic.ir/playlist/googoosh-ai-best-musics/","date":"2026-12-31T18:03:35","genre":[23408]},
     {"slug":"reza-sadeghi-khordad","link":"https://biamusic.ir/music/reza-sadeghi-khordad/","date":"2026-12-31T18:19:54","genre":[]},
-    {"slug":"raibod-par-mizane","link":"https://biamusic.ir/music/raibod-par-mizane/","date":"2026-12-31T18:45:40","genre":[]}
+    {"slug":"raibod-par-mizane","link":"https://biamusic.ir/music/raibod-par-mizane/","date":"2026-12-31T18:45:40","genre":[]},
+    {"slug":"morteza-ahmadi-sedaye-tehroon-ghadim-1","link":"https://biamusic.ir/album/morteza-ahmadi-sedaye-tehroon-ghadim-1/","date":"2027-01-01T09:35:17","genre":[]},
+    {"slug":"morteza-ahmadi-sedaye-tehroon-ghadim-2","link":"https://biamusic.ir/album/morteza-ahmadi-sedaye-tehroon-ghadim-2/","date":"2027-01-01T09:35:30","genre":[]},
+    {"slug":"jalal-hemmati-party-1","link":"https://biamusic.ir/album/jalal-hemmati-party-1/","date":"2027-01-01T09:35:43","genre":[]},
+    {"slug":"jalal-hemmati-party-2","link":"https://biamusic.ir/album/jalal-hemmati-party-2/","date":"2027-01-01T09:35:55","genre":[]},
+    {"slug":"sohrab-pournazeri-havaye-bi-chegoonegi","link":"https://biamusic.ir/album/sohrab-pournazeri-havaye-bi-chegoonegi/","date":"2027-01-01T09:36:07","genre":[]},
+    {"slug":"bijan-mortazavi-bijans-camping-violin-rap","link":"https://biamusic.ir/album/bijan-mortazavi-bijans-camping-violin-rap/","date":"2027-01-01T09:36:19","genre":[]},
+    {"slug":"majid-entezami-raze-khanjar","link":"https://biamusic.ir/album/majid-entezami-raze-khanjar/","date":"2027-01-01T09:36:31","genre":[]},
+    {"slug":"majid-entezami-zal-va-simorgh","link":"https://biamusic.ir/album/majid-entezami-zal-va-simorgh/","date":"2027-01-01T09:36:43","genre":[]},
+    {"slug":"babak-rahnama-mojezehaye-bozorg","link":"https://biamusic.ir/album/babak-rahnama-mojezehaye-bozorg/","date":"2027-01-01T09:36:54","genre":[]}
   ]
 }
