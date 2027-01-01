@@ -1,8 +1,8 @@
 {
   "version": 1,
   "complete": true,
-  "updated_at": "2027-01-01T15:19:35Z",
-  "last_check": "2027-01-01T15:19:35Z",
+  "updated_at": "2027-01-01T16:16:06Z",
+  "last_check": "2027-01-01T16:16:06Z",
   "genres": {"23406":{"name":"عاشقانه","slug":"romantic"},"23407":{"name":"آهنگ رپ","slug":"rap"},"23408":{"name":"هوش مصنوعی","slug":"ai-music"},"23409":{"name":"آهنگ شاد","slug":"happy-music"},"23410":{"name":"آهنگ غمگین","slug":"sad-music"},"23411":{"name":"آهنگ بی کلام","slug":"instrumental-music"},"23412":{"name":"آهنگ خارجی","slug":"foreign-music"},"23414":{"name":"آهنگ لکی","slug":"laki-music"},"23415":{"name":"آهنگ لری","slug":"lori-music"},"23416":{"name":"آهنگ کردی","slug":"kordi-music"},"23417":{"name":"مداحی","slug":"madahi"},"23436":{"name":"آهنگ دلی","slug":"deli-music"},"23555":{"name":"آهنگ کودکانه","slug":"koodakane"},"23615":{"name":"آهنگ ترکی","slug":"torki"},"23678":{"name":"آهنگ عربی","slug":"arabi"},"23692":{"name":"آهنگ مازندرانی","slug":"mazandarani"},"23739":{"name":"آهنگ بندری","slug":"bandari"},"23802":{"name":"پادکست","slug":"podcast"},"23837":{"name":"آهنگ قدیمی","slug":"old-music"}},
   "slugs": [
     {"slug":"mohsen-yeganeh-omidi-ke-nemibazam","link":"https://biamusic.ir/music/mohsen-yeganeh-omidi-ke-nemibazam/","date":"2018-03-30T23:34:45","genre":[]},
@@ -41693,6 +41693,8 @@
     {"slug":"shayea-tangi-nafas","link":"https://biamusic.ir/music/shayea-tangi-nafas/","date":"2027-01-01T12:10:24","genre":[23407]},
     {"slug":"farhad-leila","link":"https://biamusic.ir/music/farhad-leila/","date":"2027-01-01T14:58:47","genre":[23408]},
     {"slug":"dorcci-motanafer","link":"https://biamusic.ir/music/dorcci-motanafer/","date":"2027-01-01T16:36:53","genre":[23407]},
-    {"slug":"reza-sadeghi-ashke-khoda","link":"https://biamusic.ir/music/reza-sadeghi-ashke-khoda/","date":"2027-01-01T16:48:04","genre":[]}
+    {"slug":"reza-sadeghi-ashke-khoda","link":"https://biamusic.ir/music/reza-sadeghi-ashke-khoda/","date":"2027-01-01T16:48:04","genre":[]},
+    {"slug":"kalmast-yadesh-bekhyr","link":"https://biamusic.ir/music/kalmast-yadesh-bekhyr/","date":"2027-01-01T19:09:40","genre":[]},
+    {"slug":"pianik-che-mikoni","link":"https://biamusic.ir/music/pianik-che-mikoni/","date":"2027-01-01T19:40:48","genre":[]}
   ]
 }
