@@ -2123,6 +2123,11 @@ def save_catalog(catalog: dict, base_url: str) -> None:
         log(f"  {name}: {track_count} tracks, {size} bytes")
 
 
+def _is_gone_error(error: object) -> bool:
+    text = str(error or "")
+    return "HTTP Error 404" in text or "HTTP Error 410" in text
+
+
 def _permission_ok(site: str) -> bool:
     try:
         check_permission(site)
@@ -2193,9 +2198,13 @@ def _run_musicbaran_phase(
             processed_count += 1
             status = result.get("status")
             if status == "error":
-                log(
-                    f"  ! mb {slug}: {result.get('error')} (will retry next run)"
-                )
+                if _is_gone_error(result.get("error")):
+                    log(f"  - mb {slug}: not found (404/410); marking processed")
+                    mb_state["processed"][slug] = _utc_now_iso()
+                else:
+                    log(
+                        f"  ! mb {slug}: {result.get('error')} (will retry next run)"
+                    )
             else:
                 if status == "ok":
                     summary = merge_musicbaran_page(result, catalog, indices)
@@ -2343,8 +2352,12 @@ def main() -> None:
                 processed_count += 1
                 error = result.get("error")
                 if error:
-                    error_count += 1
-                    log(f"  ! {slug}: {error} (will retry next run)")
+                    if _is_gone_error(error):
+                        log(f"  - {slug}: not found (404/410); marking processed")
+                        state["processed"][slug] = _utc_now_iso()
+                    else:
+                        error_count += 1
+                        log(f"  ! {slug}: {error} (will retry next run)")
                 else:
                     tracks = result.get("tracks") or []
                     artists = result.get("artists") or []
