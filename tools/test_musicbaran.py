@@ -5,7 +5,9 @@ Run with: python tools/test_musicbaran.py
 """
 from __future__ import annotations
 
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -206,6 +208,103 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(len(new_track), 1)
         self.assertEqual(new_track[0]["sources"][0]["source_id"], "musicbaran")
         self.assertTrue(any(aid.startswith("art_mbr_") for aid in catalog["artists"]))
+
+
+class SlugCacheTests(unittest.TestCase):
+    def test_compact_cache_roundtrip(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            cache = {
+                "version": mb.SLUG_CACHE_VERSION,
+                "updated_at": "2026-01-01T00:00:00Z",
+                "sitemaps": {"https://musicbaran1.ir/music-sitemap1.xml": 1},
+                "entries": {"a": "2026-01-01T00:00:00+00:00", "b": ""},
+            }
+            mb.save_slug_cache(out, cache)
+            raw = json.loads((out / mb.SLUG_CACHE_NAME).read_text(encoding="utf-8"))
+            self.assertEqual(raw["entries"]["a"], "2026-01-01T00:00:00+00:00")
+            loaded = mb.load_slug_cache(out)
+            self.assertEqual(loaded["entries"], cache["entries"])
+            self.assertEqual(loaded["sitemaps"], cache["sitemaps"])
+            self.assertEqual(loaded["updated_at"], cache["updated_at"])
+
+    def test_legacy_dict_entries_are_normalized(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            legacy = {
+                "version": mb.SLUG_CACHE_VERSION,
+                "updated_at": "2025-01-01T00:00:00Z",
+                "sitemaps": {},
+                "entries": {
+                    "old-song": {"lastmod": "2025-01-01T00:00:00Z", "title": "x"},
+                    "plain": "2025-02-02T00:00:00Z",
+                },
+            }
+            (out / mb.SLUG_CACHE_NAME).write_text(json.dumps(legacy), encoding="utf-8")
+            loaded = mb.load_slug_cache(out)
+            self.assertEqual(
+                loaded["entries"],
+                {"old-song": "2025-01-01T00:00:00Z", "plain": "2025-02-02T00:00:00Z"},
+            )
+
+    def test_refresh_fetches_all_first_then_only_new_and_newest(self) -> None:
+        index = (
+            "<sitemapindex>"
+            "<sitemap><loc>https://musicbaran1.ir/music-sitemap1.xml</loc></sitemap>"
+            "<sitemap><loc>https://musicbaran1.ir/music-sitemap2.xml</loc></sitemap>"
+            "</sitemapindex>"
+        )
+        latest_index = index[:-len("</sitemapindex>")] + (
+            "<sitemap><loc>https://musicbaran1.ir/music-sitemap10.xml</loc></sitemap>"
+            "</sitemapindex>"
+        )
+        calls: list[str] = []
+        current_index = index
+
+        def sitemap(number: int, slug: str, lastmod: str) -> str:
+            return (
+                "<urlset><url>"
+                f"<loc>https://musicbaran1.ir/music/{slug}/</loc>"
+                f"<lastmod>{lastmod}</lastmod>"
+                "</url></urlset>"
+            )
+
+        def fake_fetch(url: str) -> str:
+            calls.append(url)
+            if url.endswith("sitemap.xml"):
+                return current_index
+            number = int(url.rsplit("music-sitemap", 1)[1].split(".")[0])
+            return sitemap(number, f"song-{number}", "2026-01-01T00:00:00+00:00")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            logs: list[str] = []
+            first = mb.refresh_slugs(out, fake_fetch, lambda _url: True, logs.append)
+            self.assertEqual([e["slug"] for e in first], ["song-1", "song-2"])
+            self.assertEqual(
+                calls,
+                [
+                    mb.SITEMAP_INDEX,
+                    "https://musicbaran1.ir/music-sitemap1.xml",
+                    "https://musicbaran1.ir/music-sitemap2.xml",
+                ],
+            )
+            calls.clear()
+            current_index = latest_index
+            second = mb.refresh_slugs(out, fake_fetch, lambda _url: True, logs.append)
+            self.assertEqual(
+                calls,
+                [mb.SITEMAP_INDEX, "https://musicbaran1.ir/music-sitemap10.xml"],
+            )
+            self.assertEqual([e["slug"] for e in second], ["song-1", "song-10", "song-2"])
+            calls.clear()
+            third = mb.refresh_slugs(out, fake_fetch, lambda _url: True, logs.append)
+            self.assertEqual(
+                calls,
+                [mb.SITEMAP_INDEX, "https://musicbaran1.ir/music-sitemap10.xml"],
+            )
+            self.assertEqual(len(third), 3)
+            self.assertEqual(len(mb.load_slug_cache(out)["entries"]), 3)
 
 
 if __name__ == "__main__":
