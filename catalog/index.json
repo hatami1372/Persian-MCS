@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "revision": "f442f5ba8c2c7b93c5fb92d4964278978828b5a4f479090839dfbafb250d1aaf",
-  "updated_at": "2027-01-01T05:30:00Z",
+  "revision": "a6e20aa8236edaca64b4eb17d1e33eb16ee41c1dc6b4d220bb302b10b897ef29",
+  "updated_at": "2027-01-01T05:53:01Z",
   "catalogs": [
     "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog.json",
     "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog-2.json",
@@ -11,6 +11,7 @@
     "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog-6.json",
     "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog-7.json",
     "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog-8.json",
-    "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog-9.json"
+    "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog-9.json",
+    "https://raw.githubusercontent.com/hatami1372/Persian-MCS/main/catalog/catalog-10.json"
   ]
 }
