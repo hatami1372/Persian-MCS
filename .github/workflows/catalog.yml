@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Crawl biamusic (permission-gated, robots-aware)
+      - name: Crawl catalog sources (permission-gated, robots-aware)
         env:
           CATALOG_BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/main/catalog
           CRAWL_DELAY: "0.5"

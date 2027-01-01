@@ -6,5 +6,15 @@
     "license": "licensed",
     "permission_record": "PERMISSION.md",
     "note": "Adapter: tools/build_catalog.py. Crawl only runs when PERMISSION.md records a real grant."
+  },
+  {
+    "id": "musicbaran",
+    "type": "wordpress-html",
+    "site": "https://musicbaran1.ir/",
+    "license": "licensed",
+    "permission_record": "PERMISSION.md",
+    "runtime": "tools/musicbaran_source.py",
+    "order": 2,
+    "note": "Started only after the biamusic backlog is empty, using leftover --max-posts budget. Discovers /music/ pages from sitemaps. Duplicate tracks (normalized title + artist, or equal-size matched albums by position) keep the existing entry and receive musicbaran URLs as extra sources."
   }
 ]

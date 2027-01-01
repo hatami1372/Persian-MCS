@@ -12,8 +12,8 @@ import 'package:persian_music_cloud/core/utils/url_utils.dart';
 import 'package:persian_music_cloud/data/models/catalog_snapshot.dart';
 
 const _maxCatalogBytes = 10 * 1024 * 1024;
-const _maxCatalogTracks = 70000;
-const _maxCatalogDocuments = 100;
+const _maxCatalogTracks = 150000;
+const _maxCatalogDocuments = 200;
 
 void main(List<String> args) {
   final indexPath = args.isNotEmpty ? args.first : 'catalog/index.json';

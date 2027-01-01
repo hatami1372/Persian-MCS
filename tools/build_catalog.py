@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Build the Persian Music Cloud catalog from biamusic.ir.
+"""Build the Persian Music Cloud catalog from biamusic.ir and musicbaran1.ir.
+
+Sources run in a fixed order: biamusic backlog first; musicbaran only starts
+once there are no unprocessed biamusic posts left and the run has leftover
+``--max-posts`` budget. Musicbaran tracks that already exist (same normalized
+title + artist, or same album matched by title + artist and position) keep the
+existing catalog entry and get the musicbaran audio URLs appended as sources.
 
 Safety rails:
 - PERMISSION.md must record a real permission grant or the script exits.
@@ -19,7 +25,7 @@ Catalog structure:
   album.
 - Output is split automatically into multiple documents when needed. Each
   document stays within the 10 MiB app limit, the index lists all documents,
-  and the total is limited to 70,000 tracks and 100 documents.
+  and the total is limited to 150,000 tracks and 200 documents.
 
 Output: catalog/catalog.json (and catalog-2.json, ... when split),
 catalog/index.json, catalog/state.json
@@ -40,8 +46,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib import robotparser
-from urllib.parse import unquote, urlencode
+from urllib.parse import unquote, urlencode, urlparse
 from urllib.request import Request, urlopen
+
+try:
+    import musicbaran_source as mb
+except ImportError:  # pragma: no cover - when imported as a package module
+    from tools import musicbaran_source as mb  # type: ignore
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "catalog"
@@ -60,13 +71,14 @@ MAX_HTML_BYTES = 2 * 1024 * 1024
 MAX_JSON_BYTES = 16 * 1024 * 1024
 MAX_LIST_PAGES = 2000
 MAX_INCREMENTAL_LIST_PAGES = 100
-MAX_TRACKS = 70000
-MAX_CATALOG_DOCUMENTS = 100
+MAX_TRACKS = 150000
+MAX_CATALOG_DOCUMENTS = 200
 MAX_CATALOG_BYTES = 10 * 1024 * 1024
 STATE_VERSION = 2
 SLUGS_VERSION = 1
 POST_LIST_FIELDS = "id,slug,link,date,genre"
 MAX_WORKERS = 8
+CHECKPOINT_EVERY = 250
 
 
 def _env_workers() -> int:
@@ -105,26 +117,44 @@ def log(message: str) -> None:
     print(message, flush=True)
 
 
-def check_permission() -> None:
+def _host_of(url: str) -> str:
+    parsed = urlparse(url if "://" in url else "https://" + url)
+    host = (parsed.hostname or "").lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def check_permission(site: str = SITE) -> None:
+    """Refuse to crawl unless PERMISSION.md records a real grant for ``site``."""
     path = ROOT / "PERMISSION.md"
     if not path.exists():
         sys.exit("PERMISSION.md is missing; fill it in before crawling.")
     text = path.read_text(encoding="utf-8")
-    if "permission: granted" not in text.lower():
-        sys.exit("PERMISSION.md has no 'Permission: granted' line; refusing to crawl.")
-    grantor = re.search(r"granted by:\s*(\S.*)", text, re.IGNORECASE)
-    if not grantor or "TODO" in grantor.group(1):
-        sys.exit("PERMISSION.md 'Granted by' is not filled in; refusing to crawl.")
+    blocks = re.split(r"(?m)^(?=\s*-\s*Source:)", text)
+    wanted = _host_of(site)
+    for block in blocks:
+        source = re.search(r"(?im)^\s*-\s*Source:\s*(\S+)", block)
+        if not source or _host_of(source.group(1)) != wanted:
+            continue
+        if "permission: granted" not in block.lower():
+            sys.exit(f"PERMISSION.md has no 'Permission: granted' line for {site}; refusing to crawl.")
+        grantor = re.search(r"granted by:\s*(\S.*)", block, re.IGNORECASE)
+        if not grantor or "TODO" in grantor.group(1):
+            sys.exit(f"PERMISSION.md 'Granted by' for {site} is not filled in; refusing to crawl.")
+        proof = re.search(r"proof/reference:\s*(\S.*)", block, re.IGNORECASE)
+        if not proof or "TODO" in proof.group(1):
+            sys.exit(f"PERMISSION.md 'Proof/reference' for {site} is not filled in; refusing to crawl.")
+        return
+    sys.exit(f"PERMISSION.md has no permission record for {site}; refusing to crawl.")
 
 
-def load_robots() -> robotparser.RobotFileParser | None:
+def load_robots(site: str = SITE) -> robotparser.RobotFileParser | None:
     try:
         parser = robotparser.RobotFileParser()
-        parser.set_url(SITE + "/robots.txt")
+        parser.set_url(site.rstrip("/") + "/robots.txt")
         parser.read()
         return parser
     except Exception as error:  # noqa: BLE001
-        log(f"warning: could not read robots.txt ({error}); assuming allowed")
+        log(f"warning: could not read robots.txt for {site} ({error}); assuming allowed")
         return None
 
 
@@ -172,9 +202,9 @@ def fetch(url: str, accept: str = "application/json") -> bytes:
     return fetch_response(url, accept)[0]
 
 
-def stable_id(prefix: str, slug: str) -> str:
+def stable_id(prefix: str, slug: str, source: str = "bia") -> str:
     digest = hashlib.sha256(slug.encode("utf-8")).hexdigest()[:20]
-    return f"{prefix}bia_{digest}"
+    return f"{prefix}{source}_{digest}"
 
 
 def quality_label(name: object, url: str) -> str | None:
@@ -1235,6 +1265,546 @@ def merge(
         )
 
 
+# --- musicbaran cross-source dedupe/merge -----------------------------------
+
+
+def _mb_artist_key(value: object) -> str:
+    return mb.normalize_text(value)
+
+
+def build_musicbaran_indices(catalog: dict) -> dict:
+    """Build match indexes for deduplicating incoming musicbaran tracks."""
+    artist_names: dict[str, str] = {}
+    for artist_id, artist in catalog["artists"].items():
+        key = _mb_artist_key(artist.get("name"))
+        if key:
+            artist_names[artist_id] = key
+    artist_index: dict[str, set[str]] = {}
+    for artist_id, key in artist_names.items():
+        artist_index.setdefault(key, set()).add(artist_id)
+    track_index: dict[tuple[str, str], set[str]] = {}
+    tracks_by_album: dict[str, set[str]] = {}
+    for track_id, track in catalog["tracks"].items():
+        title_key = mb.match_title_key(track.get("title"))
+        if title_key:
+            for artist_id in track.get("artist_ids") or []:
+                artist_key = artist_names.get(artist_id)
+                if artist_key:
+                    track_index.setdefault((title_key, artist_key), set()).add(track_id)
+        album_id = track.get("album_id")
+        if isinstance(album_id, str) and album_id:
+            tracks_by_album.setdefault(album_id, set()).add(track_id)
+    album_index: dict[tuple[str, str], set[str]] = {}
+    for album_id, album in catalog["albums"].items():
+        title_keys = mb.album_title_keys(album.get("title"))
+        if not title_keys:
+            continue
+        for artist_id in album.get("artist_ids") or []:
+            artist_key = artist_names.get(artist_id)
+            if not artist_key:
+                continue
+            for title_key in title_keys:
+                album_index.setdefault((title_key, artist_key), set()).add(album_id)
+    return {
+        "artists": artist_index,
+        "artist_names": artist_names,
+        "tracks": track_index,
+        "tracks_by_album": tracks_by_album,
+        "albums": album_index,
+    }
+
+
+def _mb_register_artist(
+    raw: dict, catalog: dict, indices: dict
+) -> dict | None:
+    name = mb.clean_text(raw.get("name"))
+    key = _mb_artist_key(name)
+    if not key:
+        return None
+    ids = indices["artists"].get(key)
+    if ids:
+        artist_id = sorted(ids)[0]
+        artist = catalog["artists"].get(artist_id) or {"artist_id": artist_id, "name": name}
+        catalog["artists"].setdefault(artist_id, artist)
+        return {"artist_id": artist_id, "name": str(artist.get("name") or name)}
+    slug = str(raw.get("slug") or "").strip() or f"name:{key}"
+    artist_id = stable_id("art_", f"mbr:{slug}", "mbr")
+    if artist_id in catalog["artists"]:
+        # Extremely unlikely hash collision: fall back to a name-based id.
+        artist_id = stable_id("art_", f"mbr:name:{key}", "mbr")
+    artist = {"artist_id": artist_id, "name": name}
+    catalog["artists"][artist_id] = artist
+    indices["artists"].setdefault(key, set()).add(artist_id)
+    indices["artist_names"][artist_id] = key
+    return {"artist_id": artist_id, "name": name}
+
+
+def _mb_resolve_artists(
+    raw_artists: list[dict], catalog: dict, indices: dict
+) -> list[dict]:
+    resolved: list[dict] = []
+    seen: set[str] = set()
+    for raw in raw_artists or []:
+        if not isinstance(raw, dict):
+            continue
+        artist = _mb_register_artist(raw, catalog, indices)
+        if artist is None or artist["artist_id"] in seen:
+            continue
+        seen.add(artist["artist_id"])
+        resolved.append(artist)
+    return resolved
+
+
+def _mb_register_track_index(track: dict, catalog: dict, indices: dict) -> None:
+    title_key = mb.match_title_key(track.get("title"))
+    if title_key:
+        for artist_id in track.get("artist_ids") or []:
+            artist_key = indices["artist_names"].get(artist_id) or _mb_artist_key(
+                (catalog["artists"].get(artist_id) or {}).get("name")
+            )
+            if artist_key:
+                indices["tracks"].setdefault((title_key, artist_key), set()).add(
+                    track["track_id"]
+                )
+    album_id = track.get("album_id")
+    if isinstance(album_id, str) and album_id:
+        indices["tracks_by_album"].setdefault(album_id, set()).add(track["track_id"])
+
+
+def _mb_album_title_keys(title: object) -> list[str]:
+    return mb.album_title_keys(title)
+
+
+def _mb_register_album_index(
+    album: dict, catalog: dict, indices: dict
+) -> None:
+    title_keys = _mb_album_title_keys(album.get("title"))
+    if not title_keys:
+        return
+    for artist_id in album.get("artist_ids") or []:
+        artist_key = indices["artist_names"].get(artist_id) or _mb_artist_key(
+            (catalog["artists"].get(artist_id) or {}).get("name")
+        )
+        if not artist_key:
+            continue
+        for title_key in title_keys:
+            indices["albums"].setdefault((title_key, artist_key), set()).add(
+                album["album_id"]
+            )
+
+
+def _mb_lookup_track(
+    title: object,
+    artists: list[dict],
+    catalog: dict,
+    indices: dict,
+    preferred_album_id: str | None = None,
+) -> str | None:
+    title_key = mb.match_title_key(title)
+    if not title_key:
+        return None
+    matched: set[str] = set()
+    for artist in artists or []:
+        artist_key = _mb_artist_key(artist.get("name"))
+        if artist_key:
+            matched.update(indices["tracks"].get((title_key, artist_key), ()))
+    if not matched:
+        return None
+    if preferred_album_id:
+        in_album = [
+            track_id
+            for track_id in matched
+            if (catalog["tracks"].get(track_id) or {}).get("album_id")
+            == preferred_album_id
+        ]
+        if in_album:
+            return sorted(in_album)[0]
+    return sorted(matched)[0]
+
+
+def _mb_sources(raw_sources: object) -> list[dict]:
+    sources: list[dict] = []
+    seen: set[str] = set()
+    for raw in raw_sources if isinstance(raw_sources, list) else []:
+        if not isinstance(raw, dict):
+            continue
+        url = str(raw.get("url") or "").strip()
+        if not url:
+            continue
+        key = _normalize_track_url(url)
+        if key in seen:
+            continue
+        seen.add(key)
+        source = {
+            "source_id": mb.SOURCE_ID,
+            "url": url,
+            "availability": str(raw.get("availability") or "unknown"),
+        }
+        if raw.get("quality"):
+            source["quality"] = str(raw["quality"])
+        sources.append(source)
+    return sources
+
+
+def _mb_attach_to_existing(
+    track: dict,
+    sources: list[dict],
+    lyrics: str | None = None,
+    cover: str | None = None,
+    published: str | None = None,
+) -> bool:
+    """Attach new sources to an existing track, preserving its metadata."""
+    changed = False
+    old_sources = track.get("sources") if isinstance(track.get("sources"), list) else []
+    merged = _merge_track_sources(old_sources, sources)
+    if merged != old_sources:
+        track["sources"] = merged
+        changed = True
+    if lyrics and not track.get("lyrics"):
+        track["lyrics"] = mb.clean_text(lyrics)
+        changed = True
+    if cover and not ((track.get("cover") or {}).get("url")):
+        track["cover"] = {"url": cover}
+        changed = True
+    if changed and published and str(published) > str(track.get("updated_at") or ""):
+        track["updated_at"] = published
+    return changed
+
+
+def _mb_new_track(
+    track_id: str,
+    title: str,
+    artist_ids: list[str],
+    sources: list[dict],
+    *,
+    album_id: str | None,
+    album_title: str | None,
+    cover: str | None,
+    created_at: str | None,
+    updated_at: str | None,
+    lyrics: str | None,
+) -> dict:
+    track = {
+        "track_id": track_id,
+        "title": mb.clean_text(title),
+        "artist_ids": list(artist_ids),
+        "genre_ids": [],
+        "language": "fa",
+        "duration_seconds": 0,
+        "cover": {"url": cover} if cover else {},
+        "sources": sources,
+        "created_at": created_at,
+        "updated_at": updated_at or created_at,
+    }
+    if album_id is not None:
+        track["album_id"] = album_id
+        if album_title:
+            track["album_title"] = album_title
+    if lyrics:
+        track["lyrics"] = mb.clean_text(lyrics)
+    return track
+
+
+def merge_musicbaran_page(
+    result: dict, catalog: dict, indices: dict
+) -> dict:
+    """Merge one parsed musicbaran page into the shared catalog.
+
+    Tracks already present (matched by normalized title + artist) never get a
+    second entry: the musicbaran audio URLs are appended to their ``sources``.
+    """
+    summary = {
+        "kind": result.get("kind") or "single",
+        "new_tracks": 0,
+        "updated_tracks": 0,
+        "albums": 0,
+    }
+    if result.get("status") != "ok":
+        return summary
+    slug = str(result.get("slug") or "")
+    published = result.get("published")
+    cover = result.get("cover")
+    artists = _mb_resolve_artists(result.get("artists") or [], catalog, indices)
+    if not artists:
+        return summary
+    artist_ids = [artist["artist_id"] for artist in artists]
+    artist_names = [artist["name"] for artist in artists]
+
+    if result.get("kind") != "album":
+        raw_tracks = result.get("tracks") or []
+        if not raw_tracks:
+            return summary
+        incoming = raw_tracks[0]
+        sources = _mb_sources(incoming.get("sources"))
+        if not sources:
+            return summary
+        title = mb.clean_text(incoming.get("title") or result.get("title"))
+        lyrics = incoming.get("lyrics") or result.get("lyrics")
+        existing_id = _mb_lookup_track(title, artists, catalog, indices)
+        if existing_id is not None:
+            if _mb_attach_to_existing(
+                catalog["tracks"][existing_id],
+                sources,
+                lyrics=lyrics,
+                cover=cover,
+                published=published,
+            ):
+                summary["updated_tracks"] += 1
+            return summary
+        track_id = stable_id("trk_", f"mbr:{slug}", "mbr")
+        track = _mb_new_track(
+            track_id,
+            title,
+            artist_ids,
+            sources,
+            album_id=None,
+            album_title=None,
+            cover=cover,
+            created_at=published,
+            updated_at=published,
+            lyrics=lyrics,
+        )
+        catalog["tracks"][track_id] = track
+        _mb_register_track_index(track, catalog, indices)
+        summary["new_tracks"] += 1
+        return summary
+
+    # Album page.
+    incoming_tracks = result.get("tracks") or []
+    if not incoming_tracks:
+        return summary
+    album_title = mb.clean_text(
+        mb.clean_title(result.get("album_title") or result.get("title") or slug)
+    ) or slug
+    album_title_keys = _mb_album_title_keys(album_title)
+    matched_albums: set[str] = set()
+    for title_key in album_title_keys:
+        for artist in artists:
+            artist_key = _mb_artist_key(artist["name"])
+            if artist_key:
+                matched_albums.update(
+                    indices["albums"].get((title_key, artist_key), ())
+                )
+    matched_albums = {
+        album_id
+        for album_id in matched_albums
+        if album_id in catalog["albums"]
+    }
+    album_id: str | None = None
+    if matched_albums:
+        same_size = [
+            candidate
+            for candidate in matched_albums
+            if len(indices["tracks_by_album"].get(candidate, ())) == len(incoming_tracks)
+        ]
+        album_id = sorted(same_size or matched_albums)[0]
+
+    if album_id is not None:
+        existing_ids = sorted(
+            indices["tracks_by_album"].get(album_id, ()),
+            key=lambda track_id: (
+                str(catalog["tracks"].get(track_id, {}).get("created_at") or ""),
+                track_id,
+            ),
+        )
+        if len(existing_ids) == len(incoming_tracks):
+            # Same album and same number of tracks: the rows are in release
+            # order, so map them onto the existing (possibly Persian-titled)
+            # tracks by position and only add the musicbaran sources.
+            for incoming, existing_id in zip(incoming_tracks, existing_ids):
+                sources = _mb_sources(incoming.get("sources"))
+                if not sources:
+                    continue
+                if _mb_attach_to_existing(
+                    catalog["tracks"][existing_id],
+                    sources,
+                    lyrics=incoming.get("lyrics"),
+                    cover=cover,
+                    published=published,
+                ):
+                    summary["updated_tracks"] += 1
+            return summary
+        # Different size: fall back to title matching and create only the
+        # genuinely new tracks, appended after the existing album tracks.
+        base_created = max(
+            (str(catalog["tracks"][tid].get("created_at") or "") for tid in existing_ids),
+            default="",
+        ) or published
+        for position, incoming in enumerate(incoming_tracks, start=1):
+            sources = _mb_sources(incoming.get("sources"))
+            if not sources:
+                continue
+            title = mb.clean_text(incoming.get("title") or "")
+            if not title:
+                continue
+            existing_id = _mb_lookup_track(
+                title, artists, catalog, indices, preferred_album_id=album_id
+            )
+            if existing_id is not None:
+                if _mb_attach_to_existing(
+                    catalog["tracks"][existing_id],
+                    sources,
+                    lyrics=incoming.get("lyrics"),
+                    cover=cover,
+                    published=published,
+                ):
+                    summary["updated_tracks"] += 1
+                continue
+            track_id = stable_id("trk_", f"mbr:{slug}#{position}", "mbr")
+            created_at = _shift_iso(base_created, len(existing_ids) + position)
+            track = _mb_new_track(
+                track_id,
+                title,
+                artist_ids,
+                sources,
+                album_id=album_id,
+                album_title=str(catalog["albums"][album_id].get("title") or album_title),
+                cover=cover,
+                created_at=created_at,
+                updated_at=published,
+                lyrics=incoming.get("lyrics"),
+            )
+            catalog["tracks"][track_id] = track
+            _mb_register_track_index(track, catalog, indices)
+            summary["new_tracks"] += 1
+        return summary
+
+    # No existing album matched: create a new musicbaran album, but still
+    # route any individual rows that already exist as tracks to them.
+    new_album_id = stable_id("alb_", f"mbr:{slug}", "mbr")
+    if new_album_id in catalog["albums"]:
+        new_album_id = stable_id("alb_", f"mbr:name:{slug}:{album_title}", "mbr")
+    created_any = False
+    for position, incoming in enumerate(incoming_tracks, start=1):
+        sources = _mb_sources(incoming.get("sources"))
+        if not sources:
+            continue
+        title = mb.clean_text(incoming.get("title") or "")
+        if not title:
+            continue
+        existing_id = _mb_lookup_track(title, artists, catalog, indices)
+        if existing_id is not None:
+            if _mb_attach_to_existing(
+                catalog["tracks"][existing_id],
+                sources,
+                lyrics=incoming.get("lyrics"),
+                cover=cover,
+                published=published,
+            ):
+                summary["updated_tracks"] += 1
+            continue
+        track_id = stable_id("trk_", f"mbr:{slug}#{position}", "mbr")
+        if track_id in catalog["tracks"]:
+            track_id = stable_id(
+                "trk_", f"mbr:name:{slug}:{position}:{mb.match_title_key(title)}", "mbr"
+            )
+        created_at = _shift_iso(published, position - 1)
+        track = _mb_new_track(
+            track_id,
+            title,
+            artist_ids,
+            sources,
+            album_id=new_album_id,
+            album_title=album_title,
+            cover=cover,
+            created_at=created_at,
+            updated_at=published,
+            lyrics=incoming.get("lyrics"),
+        )
+        catalog["tracks"][track_id] = track
+        _mb_register_track_index(track, catalog, indices)
+        created_any = True
+        summary["new_tracks"] += 1
+    if not created_any:
+        return summary
+    album = {
+        "album_id": new_album_id,
+        "title": album_title,
+        "artist_ids": artist_ids,
+        "genre_ids": [],
+        "cover": {"url": cover} if cover else {},
+        "created_at": published,
+        "updated_at": published,
+    }
+    year = result.get("release_year")
+    if isinstance(year, int) and 1900 <= year <= 2100:
+        album["release_year"] = year
+    catalog["albums"][new_album_id] = album
+    _mb_register_album_index(album, catalog, indices)
+    summary["albums"] += 1
+    return summary
+
+
+def merge_biamusic_with_mbr_dedupe(
+    result: dict, catalog: dict, indices: dict
+) -> tuple[list[dict], list[dict], int]:
+    """Filter a biamusic page result against existing musicbaran-created tracks.
+
+    Normally biamusic runs first and is exhausted before musicbaran starts.
+    Later, a newly published biamusic post may repeat a song that musicbaran
+    already added; in that case the biamusic audio URLs are attached to the
+    existing track instead of creating a second one.
+    """
+    tracks = result.get("tracks") or []
+    albums = result.get("albums") or []
+    if not tracks:
+        return tracks, albums, 0
+    artist_names = {
+        artist["id"]: artist.get("name")
+        for artist in (result.get("artists") or [])
+        if isinstance(artist, dict) and artist.get("id")
+    }
+    kept: list[dict] = []
+    attached = 0
+    for track in tracks:
+        names = [
+            artist_names.get(artist_id)
+            or (catalog["artists"].get(artist_id) or {}).get("name")
+            for artist_id in track.get("artist_ids") or []
+        ]
+        title_key = mb.match_title_key(track.get("title"))
+        matched: set[str] = set()
+        if title_key:
+            for name in names:
+                artist_key = _mb_artist_key(name)
+                if artist_key:
+                    matched.update(indices["tracks"].get((title_key, artist_key), ()))
+        matched = {
+            track_id
+            for track_id in matched
+            if track_id.startswith("trk_mbr_") and track_id in catalog["tracks"]
+        }
+        if not matched:
+            kept.append(track)
+            continue
+        existing_id = sorted(matched)[0]
+        sources = [
+            dict(source)
+            for source in (track.get("sources") or [])
+            if isinstance(source, dict) and source.get("url")
+        ]
+        if _mb_attach_to_existing(
+            catalog["tracks"][existing_id],
+            sources,
+            lyrics=track.get("lyrics"),
+            cover=(track.get("cover") or {}).get("url"),
+            published=track.get("updated_at"),
+        ):
+            attached += 1
+    if not kept:
+        return [], [], attached
+    kept_album_ids = {track.get("album_id") for track in kept}
+    albums = [
+        album for album in albums if album.get("album_id") in kept_album_ids
+    ]
+    return kept, albums, attached
+
+
+def fetch_html_text(url: str) -> str:
+    data, _headers = fetch_response(url, accept="text/html")
+    return data.decode("utf-8", "replace")
+
+
 def _prune_catalog(catalog: dict) -> dict:
     # Bale archive metadata is local-only now; strip the old catalog tag to
     # keep every document smaller.
@@ -1553,6 +2123,122 @@ def save_catalog(catalog: dict, base_url: str) -> None:
         log(f"  {name}: {track_count} tracks, {size} bytes")
 
 
+def _permission_ok(site: str) -> bool:
+    try:
+        check_permission(site)
+        return True
+    except SystemExit as error:
+        log(f"musicbaran skipped: {error}")
+        return False
+
+
+def _run_musicbaran_phase(
+    args: argparse.Namespace,
+    budget: int,
+    workers: int,
+    catalog: dict,
+    index: dict,
+    state: dict,
+    robots_mb: robotparser.RobotFileParser | None,
+) -> tuple[int, int]:
+    """Crawl up to ``budget`` musicbaran pages after biamusic is exhausted."""
+    if budget <= 0:
+        return 0, 0
+    mb_state = mb.load_state(OUT)
+    log("biamusic backlog is empty; starting musicbaran source")
+    try:
+        entries = mb.refresh_slugs(
+            OUT,
+            fetch_html_text,
+            lambda url: robots_allows(robots_mb, url),
+            log,
+        )
+    except Exception as error:  # noqa: BLE001
+        log(f"! musicbaran sitemap refresh failed: {error}")
+        return 0, 0
+
+    candidates = mb.select_candidates(entries, mb_state["processed"], budget)
+    log(
+        f"musicbaran: {len(entries)} saved page url(s), "
+        f"selected {len(candidates)} unprocessed page(s) "
+        f"(budget {budget}, {len(mb_state['processed'])} already processed)"
+    )
+    if not candidates:
+        mb.save_state(OUT, mb_state)
+        return 0, 0
+
+    indices = build_musicbaran_indices(catalog)
+    new_tracks = 0
+    updated_tracks = 0
+    processed_count = 0
+    pending: dict = {}
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
+        for entry in candidates:
+            link = entry["link"]
+            if not robots_allows(robots_mb, link):
+                log(f"  musicbaran robots disallows {entry['slug']}; marking processed")
+                mb_state["processed"][entry["slug"]] = "robots-disallowed"
+                continue
+            future = pool.submit(mb.fetch_and_parse, entry, fetch_html_text)
+            pending[future] = entry
+        total_pending = len(pending)
+        for future in as_completed(pending):
+            entry = pending[future]
+            slug = entry["slug"]
+            try:
+                result = future.result()
+            except Exception as error:  # noqa: BLE001
+                result = {"status": "error", "error": str(error), "slug": slug}
+            processed_count += 1
+            status = result.get("status")
+            if status == "error":
+                log(
+                    f"  ! mb {slug}: {result.get('error')} (will retry next run)"
+                )
+            else:
+                if status == "ok":
+                    summary = merge_musicbaran_page(result, catalog, indices)
+                    new_tracks += summary["new_tracks"]
+                    updated_tracks += summary["updated_tracks"]
+                    if summary["kind"] == "album":
+                        log(
+                            f"  + mb {slug}: album ({summary['new_tracks']} new, "
+                            f"{summary['updated_tracks']} matched)"
+                        )
+                    elif summary["new_tracks"]:
+                        log(f"  + mb {slug}: +{summary['new_tracks']} track(s)")
+                    else:
+                        log(f"  = mb {slug}: matched existing track")
+                else:
+                    log(
+                        f"  - mb {slug}: {result.get('reason', 'skipped')} (skipped)"
+                    )
+                mb_state["processed"][slug] = _utc_now_iso()
+            if (
+                processed_count % CHECKPOINT_EVERY == 0
+                and processed_count != total_pending
+            ):
+                save_catalog(catalog, args.base_url)
+                save_slug_index(index)
+                save_state(state)
+                mb.save_state(OUT, mb_state)
+                log(
+                    f"  mb checkpoint: {processed_count}/{total_pending} "
+                    f"({len(catalog['tracks'])} tracks)"
+                )
+            elif processed_count % 100 == 0 and processed_count != total_pending:
+                log(f"  mb progress: {processed_count}/{total_pending}")
+    finally:
+        pool.shutdown(wait=True, cancel_futures=False)
+    mb.save_state(OUT, mb_state)
+    log(
+        f"musicbaran pass done: +{new_tracks} new track(s), "
+        f"{updated_tracks} existing track(s) received sources"
+    )
+    return new_tracks, updated_tracks
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1627,6 +2313,11 @@ def main() -> None:
 
     added = 0
     processed_count = 0
+    error_count = 0
+    has_mbr_tracks = any(
+        track_id.startswith("trk_mbr_") for track_id in catalog["tracks"]
+    )
+    mb_cross_indices: dict | None = None
     if candidates:
         pending: dict = {}
         pool = ThreadPoolExecutor(max_workers=workers)
@@ -1652,6 +2343,7 @@ def main() -> None:
                 processed_count += 1
                 error = result.get("error")
                 if error:
+                    error_count += 1
                     log(f"  ! {slug}: {error} (will retry next run)")
                 else:
                     tracks = result.get("tracks") or []
@@ -1659,6 +2351,15 @@ def main() -> None:
                     albums = result.get("albums") or []
                     playlist_count = int(result.get("playlists") or 0)
                     genres = genres_for_entry(entry, index["genres"])
+                    attached_existing = 0
+                    if tracks and has_mbr_tracks:
+                        if mb_cross_indices is None:
+                            mb_cross_indices = build_musicbaran_indices(catalog)
+                        tracks, albums, attached_existing = (
+                            merge_biamusic_with_mbr_dedupe(
+                                result, catalog, mb_cross_indices
+                            )
+                        )
                     if tracks:
                         merge(
                             catalog,
@@ -1681,14 +2382,31 @@ def main() -> None:
                                 )
                         else:
                             log(f"  + {slug}: {len(tracks)} track(s)")
+                    elif attached_existing:
+                        log(
+                            f"  = {slug}: matched {attached_existing} existing "
+                            "musicbaran track(s) (sources merged)"
+                        )
                     elif playlist_count:
                         log(f"  - {slug}: playlist (skipped)")
                     else:
                         log(f"  - {slug}: no audio (skipped)")
                     state["processed"][slug] = _utc_now_iso()
-                if len(state["processed"]) % 25 == 0:
+                # Checkpoint the catalog and the crawler state together so a
+                # long run that is interrupted never marks posts as processed
+                # without their tracks having been written to the catalog.
+                if (
+                    processed_count % CHECKPOINT_EVERY == 0
+                    and processed_count != total_pending
+                ):
+                    save_catalog(catalog, args.base_url)
+                    save_slug_index(index)
                     save_state(state)
-                if processed_count % 100 == 0 and processed_count != total_pending:
+                    log(
+                        f"  checkpoint: {processed_count}/{total_pending} "
+                        f"({len(catalog['tracks'])} tracks)"
+                    )
+                elif processed_count % 100 == 0 and processed_count != total_pending:
                     log(f"  progress: {processed_count}/{total_pending}")
         finally:
             pool.shutdown(wait=True, cancel_futures=False)
@@ -1696,7 +2414,25 @@ def main() -> None:
     save_slug_index(index)
     save_catalog(catalog, args.base_url)
     save_state(state)
-    log(f"done: +{added} tracks this run")
+    log(f"biamusic pass done: +{added} tracks this run")
+
+    # The next source only starts once biamusic has no unprocessed post left
+    # (including any failed fetch that will be retried next run) and there is
+    # leftover --max-posts budget in this run.
+    if args.max_posts > processed_count and error_count == 0:
+        remaining = args.max_posts - processed_count
+        if _permission_ok(mb.SITE):
+            robots_mb = load_robots(mb.SITE)
+            if robots_mb is None:
+                log("warning: musicbaran robots.txt unavailable; skipping source this run")
+            else:
+                _run_musicbaran_phase(
+                    args, remaining, workers, catalog, index, state, robots_mb
+                )
+                save_slug_index(index)
+                save_catalog(catalog, args.base_url)
+                save_state(state)
+    log(f"done: +{added} biamusic tracks this run")
 
 
 if __name__ == "__main__":
